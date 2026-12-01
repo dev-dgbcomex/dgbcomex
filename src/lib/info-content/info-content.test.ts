@@ -179,6 +179,20 @@ describe("getInfoContent", () => {
     }
   })
 
+  it("a tela de custos administrativos abre no último dia do mês anterior", () => {
+    const conteudo = getInfoContent("/bi/integracoes/custos-administrativos")
+    expect(conteudo).not.toBeNull()
+
+    const texto = [
+      conteudo?.description ?? "",
+      ...(conteudo?.rules ?? []),
+      ...(conteudo?.fields ?? []).map((f) => `${f.name}: ${f.desc}`),
+    ].join("\n")
+
+    expect(texto).toMatch(/último dia do mês anterior/i)
+    expect(texto).toMatch(/mês fechado/i)
+  })
+
   it("o cadastro de status e o kanban de oportunidades explicam a configuração de colunas", () => {
     const cadastro = getInfoContent("/perfil/menus")
     const lista = getInfoContent("/comercial/crm/oportunidades")

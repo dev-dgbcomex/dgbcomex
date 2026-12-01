@@ -31,12 +31,11 @@ interface IntegracaoBi {
   baseUrl: string
 }
 
-/** Hoje, ou o dia 1º se o dia for o fim do mês — a API só precisa do mês. */
-function hojeAncorado(): string {
+/** Último dia do mês anterior: a tela abre com o mês fechado, do dia 1º ao último. */
+function referenciaPadrao(): string {
   const hoje = new Date()
-  const ultimoDia = new Date(hoje.getFullYear(), hoje.getMonth() + 1, 0).getDate()
-  const dia = hoje.getDate() === ultimoDia ? 1 : hoje.getDate()
-  return `${hoje.getFullYear()}-${String(hoje.getMonth() + 1).padStart(2, "0")}-${String(dia).padStart(2, "0")}`
+  const ultimoDiaMesAnterior = new Date(hoje.getFullYear(), hoje.getMonth(), 0)
+  return `${ultimoDiaMesAnterior.getFullYear()}-${String(ultimoDiaMesAnterior.getMonth() + 1).padStart(2, "0")}-${String(ultimoDiaMesAnterior.getDate()).padStart(2, "0")}`
 }
 
 function Cartao({
@@ -71,8 +70,8 @@ function ValorCartao({ rotulo, children }: { rotulo: string; children: React.Rea
 export default function CustosAdministrativosDetalhePage() {
   const pathname = usePathname()
   const info = getInfoContent(pathname)
-  const [data, setData] = useState(hojeAncorado)
-  const [aplicada, setAplicada] = useState(hojeAncorado)
+  const [data, setData] = useState(referenciaPadrao)
+  const [aplicada, setAplicada] = useState(referenciaPadrao)
   const [busca, setBusca] = useState("")
   const [anteriorAberto, setAnteriorAberto] = useState(false)
 
@@ -186,8 +185,8 @@ export default function CustosAdministrativosDetalhePage() {
             <Button
               variant="outline"
               onClick={() => {
-                setData(hojeAncorado())
-                setAplicada(hojeAncorado())
+                setData(referenciaPadrao())
+                setAplicada(referenciaPadrao())
                 setBusca("")
               }}
             >
@@ -196,7 +195,8 @@ export default function CustosAdministrativosDetalhePage() {
           </div>
         </div>
         <p className="mt-3 text-xs text-slate-500 dark:text-slate-400">
-          O mês corrente vai de 1º até o dia selecionado, igual ao card. Enquanto não houver baixa
+          A tela abre no último dia do mês anterior, com o mês fechado. Ao escolher um dia do mês
+          corrente, ele vai de 1º até o dia selecionado, igual ao card. Enquanto não houver baixa
           de contas pagas no mês, o total aparece R$ 0,00 — não é erro de carga.
         </p>
       </div>

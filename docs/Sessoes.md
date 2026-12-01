@@ -895,6 +895,19 @@
 - **Arquivos Envolvidos:** `src/lib/crm/promover-oportunidade-ganha.ts`, `src/lib/crm/promover-oportunidade-ganha.test.ts`, `src/lib/crm/requisitos-status.ts`, `src/lib/crm/requisitos-status.test.ts`, `src/lib/crm/automacoes-crm.ts`, `src/lib/crm/automacoes-crm.test.ts`, `src/lib/crm/valor-oportunidade.ts`, `src/lib/crm/valor-oportunidade.test.ts`, `src/app/api/crm/pedidos-venda/route.ts`, `src/app/api/crm/pedidos-venda/[id]/route.ts`, `src/app/api/crm/faturamentos/route.ts`, `src/app/api/crm/faturamentos/[id]/route.ts`, `src/lib/crm/erp-espelho.ts`, `scripts/backfill-ganho-oportunidades.js`, `package.json`, `src/lib/info-content/crm.ts`, `src/lib/info-content/info-content.test.ts`, `src/lib/crm/resumo-ia-contexto.test.ts`, `docs/Sessoes.md`.
 - **Testes:** foco 13 arquivos / 154 testes verdes; `npm run test` → 509 arquivos / 3010 testes passados; `tsc --noEmit` limpo; `npm run lint` apenas warnings pré-existentes; `npm run build` OK com `NODE_OPTIONS=--max-old-space-size=6144`.
 
+### Sessão 58 — Mês de referência dos custos administrativos abre no mês fechado
+
+- **Data:** 2026-12-01
+- **Commit:** `fix(bi): abre custos administrativos no mes anterior fechado`
+- **Tarefa:** corrigir a data inicial da tela `/bi/integracoes/custos-administrativos`, que abria no dia atual (ou no primeiro dia do mês anterior) e deixava o mês anterior incompleto.
+- **Resultado:**
+  - `referenciaPadrao()` passou a retornar o **último dia do mês anterior**; em 01/12/2026 a tela abre em 30/11/2026, e em janeiro abre em 31/12 do ano anterior.
+  - A API recebe essa data e monta `mes_atual` com o mês anterior inteiro (1º ao último dia) e `mes_anterior` com o mês retrasado completo.
+  - O botão "Limpar" volta para a mesma referência fechada; ao escolher um dia do mês corrente, a janela continua de 1º até o dia selecionado.
+  - Texto de apoio da tela e modal "i" atualizados para explicar que a abertura já traz o mês fechado.
+- **Arquivos Envolvidos:** `src/app/(dashboard)/bi/integracoes/custos-administrativos/page.tsx`, `src/app/(dashboard)/bi/integracoes/custos-administrativos/page.test.tsx`, `src/lib/info-content/bi.ts`, `src/lib/info-content/info-content.test.ts`, `docs/Sessoes.md`.
+- **Testes:** foco 2 arquivos / 75 testes verdes; `npm run test` → 509 arquivos / 3012 testes passados; `tsc --noEmit` limpo; `npm run lint` apenas warnings pré-existentes; `npm run build` OK com `NODE_OPTIONS=--max-old-space-size=6144`.
+
 ---
 
 ## Estrutura de Comandos

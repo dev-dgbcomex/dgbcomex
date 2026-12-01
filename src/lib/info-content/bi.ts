@@ -200,7 +200,7 @@ export const biContent: Record<string, InfoContent> = {
     rules: [
       "Os cards da tela (mês selecionado, mês anterior,Departamentos e os indicadores de custo e faturamento) usam a cor do tema Dracula e um pequeno ícone, os dois derivados do título do card: o mesmo título mantém sempre a mesma cor e o mesmo ícone.",
       "A tela lê direto da API do ERP a cada abertura — não usa cache local. Por isso, o que aparece aqui é o que o ERP tem agora.",
-      "O mês selecionado conta de 1º até o dia escolhido, igual ao card. No fim do mês, o card costuma vir zerado: ainda não houve baixa de contas pagas no mês.",
+      "A tela abre no último dia do mês anterior, com o mês fechado, do dia 1º ao último. Ao escolher um dia do mês corrente, ele vai de 1º até o dia selecionado; no início do mês, o card costuma vir zerado porque ainda não houve baixa de contas pagas.",
       "Só entram os departamentos administrativos 1.1.1.1 e 1.1.1.2 — os mesmos que o card consolida.",
       "A lista de lançamentos soma o valor absoluto das linhas, que é o que faz o total bater com o número do card. Entradas e saídas (estornos e rateios) aparecem sempre como custo positivo.",
       "As tabelas de departamento, despesa e fornecedor estão ordenadas do maior para o menor, e a % do total mostra a participação de cada um no mês.",
@@ -210,7 +210,7 @@ export const biContent: Record<string, InfoContent> = {
     fields: [
       {
         name: "Mês de referência",
-        desc: "Qualquer dia dentro do mês desejado. Só o mês interessa: a API monta a janela de 1º até o dia informado.",
+        desc: "Qualquer dia dentro do mês desejado. A tela abre no último dia do mês anterior para mostrar o mês fechado; a API monta a janela do mês escolhido de 1º até o dia informado.",
       },
       {
         name: "Buscar nos lançamentos",
@@ -222,7 +222,7 @@ export const biContent: Record<string, InfoContent> = {
       },
       {
         name: "Limpar",
-        desc: "Volta para o mês atual e limpa a busca.",
+        desc: "Volta para o último dia do mês anterior e limpa a busca.",
       },
       {
         name: "Exportar CSV",

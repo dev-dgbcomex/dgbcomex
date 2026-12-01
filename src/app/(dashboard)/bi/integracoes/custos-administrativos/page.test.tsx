@@ -158,6 +158,25 @@ describe("CustosAdministrativosDetalhePage", () => {
     expect(consulta?.url).toContain("data=")
   })
 
+  it("abre no último dia do mês anterior para trazer o mês fechado", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    vi.setSystemTime(new Date(2026, 11, 1, 12, 0, 0))
+    try {
+      const { fn, calls } = mockRotas(detalhe())
+      vi.stubGlobal("fetch", fn)
+
+      renderPage(<CustosAdministrativosDetalhePage />)
+
+      expect(screen.getByLabelText("Mês de referência")).toHaveValue("2026-11-30")
+      await waitFor(() => {
+        const consulta = calls.find((c) => c.url.includes("custos-administrativos-detalhe"))
+        expect(consulta?.url).toContain("data=2026-11-30")
+      })
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it("mostra a integração em uso e já a deixa selecionada no Importar via API", async () => {
     const { fn } = mockRotas(detalhe())
     vi.stubGlobal("fetch", fn)
