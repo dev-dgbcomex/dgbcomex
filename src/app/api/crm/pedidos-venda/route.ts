@@ -9,6 +9,7 @@ import { registrarLog } from "@/lib/notificar"
 import { normalizarItensVenda } from "@/lib/crm/documento-venda"
 import { idsPessoasDoCliente } from "@/lib/crm/cliente-relacionamentos"
 import { registrarEventoPedidoVenda } from "@/lib/crm/timeline-pedido"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 
 export async function GET(req: NextRequest) {
   try {
@@ -177,6 +178,12 @@ export async function POST(req: NextRequest) {
       descricao: `Pedido de venda${pedido.numero ? ` "${pedido.numero}"` : ""} criado com ${itens.length} item(ns)`,
       metadados: { statusNovo: pedido.status, origem: "MANUAL" },
       chaveEvento: `pedido-criacao-${pedido.id}`,
+    })
+
+    await promoverOportunidadeGanhaSeElegivel({
+      oportunidadeId,
+      autor: { id: auth.userId, nome: session.user.name },
+      origem: "PEDIDO_VENDA_CRIADO",
     })
 
     return NextResponse.json(pedido, { status: 201 })

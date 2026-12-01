@@ -674,6 +674,7 @@ describe("getInfoContent", () => {
       getInfoContent("/comercial/crm/oportunidades"),
       getInfoContent("/comercial/crm/oportunidades/[id]"),
       getInfoContent("/comercial/crm/pedidos-venda"),
+      getInfoContent("/comercial/crm/faturamentos"),
     ]
     const texto = conteudos
       .flatMap((item) => [
@@ -684,7 +685,8 @@ describe("getInfoContent", () => {
       .join("\n")
 
     expect(texto).toMatch(/Possível Cliente/)
-    expect(texto).toMatch(/pedido do ERP vinculado/i)
+    expect(texto).toMatch(/pedido ou faturamento vinculado/i)
+    expect(texto).toMatch(/promovida automaticamente/i)
     expect(texto).toMatch(/Verificar faturados/)
     expect(texto).toMatch(/arquivad/i)
     expect(texto).toMatch(/motor de automações/i)

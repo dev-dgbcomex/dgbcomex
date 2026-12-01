@@ -2,7 +2,7 @@ import { validarCamposObrigatoriosOportunidade, normalizarStatusOportunidade } f
 
 export type RequisitoStatusOportunidade = {
   exigeCamposObrigatorios?: boolean
-  exigePedidoErp?: boolean
+  exigeEvidenciaVenda?: boolean
   exigeMotivoPerda?: boolean
 }
 
@@ -33,7 +33,7 @@ export const REQUISITOS_OPORTUNIDADE: Record<string, RequisitoStatusOportunidade
   QUALIFICACAO: {},
   PROPOSTA: { exigeCamposObrigatorios: true },
   NEGOCIACAO: { exigeCamposObrigatorios: true },
-  FECHADO_GANHO: { exigeCamposObrigatorios: true, exigePedidoErp: true },
+  FECHADO_GANHO: { exigeEvidenciaVenda: true },
   FECHADO_PERDIDO: { exigeCamposObrigatorios: true, exigeMotivoPerda: true },
 }
 
@@ -49,25 +49,28 @@ export const REQUISITOS_LEAD: Record<string, RequisitoStatusLead> = {
 export function statusOportunidadeExigeRequisitos(status: string | null | undefined): boolean {
   const s = normalizarStatusOportunidade(status)
   if (!s) return false
-  return !STATUS_OPORTUNIDADE_SEM_CAMPOS.has(s) || !!REQUISITOS_OPORTUNIDADE[s]?.exigePedidoErp || !!REQUISITOS_OPORTUNIDADE[s]?.exigeMotivoPerda
+  return !STATUS_OPORTUNIDADE_SEM_CAMPOS.has(s) || !!REQUISITOS_OPORTUNIDADE[s]?.exigeEvidenciaVenda || !!REQUISITOS_OPORTUNIDADE[s]?.exigeMotivoPerda
 }
 
 export function validarRequisitosOportunidade(params: {
   status?: string | null
   valorEstimado?: unknown
   probabilidade?: unknown
-  totalPedidosErp?: number
+  totalPedidos?: number
+  totalFaturamentos?: number
   motivoPerda?: string | null
 }): ResultadoRequisito {
   const status = normalizarStatusOportunidade(params.status)
   const requisito = REQUISITOS_OPORTUNIDADE[status ?? ""]
+  const totalEvidenciasVenda = (params.totalPedidos ?? 0) + (params.totalFaturamentos ?? 0)
 
-  if (status === "FECHADO_GANHO" && (params.totalPedidosErp ?? 0) === 0) {
+  if (status === "FECHADO_GANHO" && totalEvidenciasVenda === 0) {
+    const mensagem = "Vincule um pedido ou faturamento antes de marcar a oportunidade como ganha"
     return {
       ok: false,
-      bloqueio: "Vincule um pedido do ERP antes de marcar a oportunidade como ganha",
+      bloqueio: mensagem,
       campos: [],
-      mensagem: "Vincule um pedido do ERP antes de marcar a oportunidade como ganha",
+      mensagem,
     }
   }
 

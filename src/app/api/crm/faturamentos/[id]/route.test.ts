@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest"
 import { NextRequest, NextResponse } from "next/server"
 import { requireAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 import { createQueryBuilder, resetDb } from "@/test/route-db-mock"
 import { GET, PUT, DELETE } from "./route"
 
@@ -15,6 +16,9 @@ vi.mock("@/lib/notificar", () => ({
 }))
 vi.mock("@/lib/db", () => ({
   db: { select: vi.fn(), transaction: vi.fn() },
+}))
+vi.mock("@/lib/crm/promover-oportunidade-ganha", () => ({
+  promoverOportunidadeGanhaSeElegivel: vi.fn(),
 }))
 
 const sessionAdmin = { session: { user: { id: "1", role: "ADMIN", name: "Tiago" } }, userId: 1 }
@@ -95,6 +99,7 @@ describe("GET /api/crm/faturamentos/[id]", () => {
 describe("PUT /api/crm/faturamentos/[id]", () => {
   beforeEach(() => {
     vi.mocked(requireAuth).mockReset()
+    vi.mocked(promoverOportunidadeGanhaSeElegivel).mockReset()
     resetDb(db)
     vi.mocked(requireAuth).mockResolvedValue(sessionAdmin as any)
   })
@@ -159,6 +164,11 @@ describe("PUT /api/crm/faturamentos/[id]", () => {
     expect(res.status).toBe(200)
     expect(db.transaction).toHaveBeenCalled()
     expect(await res.json()).toEqual({ id: 1, numero: "FAT-001", status: "RECEBIDO" })
+    expect(promoverOportunidadeGanhaSeElegivel).toHaveBeenCalledWith({
+      oportunidadeId: 1,
+      autor: { id: 1, nome: "Tiago" },
+      origem: "FATURAMENTO_ATUALIZADO",
+    })
   })
 })
 

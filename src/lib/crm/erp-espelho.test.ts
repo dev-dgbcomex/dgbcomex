@@ -4,6 +4,7 @@ import { db } from "@/lib/db"
 import { requisitarErp } from "@/lib/erp/cliente"
 import { registrarLog } from "@/lib/log"
 import { registrarEventoPedidoVenda } from "@/lib/crm/timeline-pedido"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 import { createQueryBuilder } from "@/test/route-db-mock"
 import { atualizarEspelhosErp, criarPedidoEspelho, statusErpSincronizado } from "./erp-espelho"
 
@@ -19,6 +20,9 @@ vi.mock("@/lib/db", () => ({
 vi.mock("@/lib/erp/cliente", () => ({ requisitarErp: vi.fn() }))
 vi.mock("@/lib/log", () => ({ registrarLog: vi.fn() }))
 vi.mock("@/lib/crm/timeline-pedido", () => ({ registrarEventoPedidoVenda: vi.fn() }))
+vi.mock("@/lib/crm/promover-oportunidade-ganha", () => ({
+  promoverOportunidadeGanhaSeElegivel: vi.fn(),
+}))
 
 const pedido = {
   id: 10,
@@ -117,6 +121,7 @@ describe("atualizarEspelhosErp", () => {
     vi.mocked(requisitarErp).mockReset()
     vi.mocked(registrarLog).mockReset()
     vi.mocked(registrarEventoPedidoVenda).mockReset()
+    vi.mocked(promoverOportunidadeGanhaSeElegivel).mockReset()
     vi.mocked(tx.update).mockClear()
     vi.mocked(tx.delete).mockClear()
     vi.mocked(tx.insert).mockClear()

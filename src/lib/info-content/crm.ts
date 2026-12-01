@@ -451,7 +451,7 @@ export const crmContent: Record<string, InfoContent> = {
       "Lista de oportunidades comerciais em andamento. Cada oportunidade representa uma negociação em potencial com uma lead, com valor estimado e estágio no pipeline.",
     rules: [
       "O pipeline segue o fluxo: Novo → Qualificação → Proposta → Negociação → Fechado Ganho/Perdido.",
-      "Somente NOVO e QUALIFICACAO podem ficar sem Valor Estimado e Probabilidade; Proposta, Negociação, Ganho e Perdido exigem ambos preenchidos e maiores que 1. O sistema solicita o preenchimento ao mover ou alterar o status para esses estágios.",
+      "Somente NOVO e QUALIFICACAO podem ficar sem Valor Estimado e Probabilidade; Proposta, Negociação, Perdido e o Ganho manual exigem ambos preenchidos e maiores que 1. Ganho exige pedido ou faturamento vinculado; na promoção automática, a probabilidade vira 100% e o valor usa o maior entre o estimado atual e os documentos.",
       "Os estágios e rótulos vêm do cadastro de Status (Admin → Configurações → Status, tipo Oportunidade): um novo status ativo já aparece aqui e vira coluna no Kanban.",
       "A visualização padrão é em Kanban, com as oportunidades agrupadas por status; Cards e Tabela continuam disponíveis e usam os mesmos filtros.",
       "Em Tabela, Cards e Kanban, cada oportunidade mostra se há pedido vinculado, o status do pedido (Aberto, Parcial, Faturado ou Cancelado) e o valor faturado; sem pedido, o card exibe 'Sem pedido vinculado'.",
@@ -459,7 +459,8 @@ export const crmContent: Record<string, InfoContent> = {
       "O filtro Todas/Minhas começa em Todas, mostrando as oportunidades de todos os responsáveis; Minhas continua disponível para restringir ao usuário logado.",
       "O botão 'Saúde da Prospecção' no cabeçalho abre o painel por cliente ou lead com as classificações AEC, BEC e Engajados.",
       "Use o Kanban para arrastar oportunidades entre estágios do pipeline.",
-      "Ao marcar como FECHADO_GANHO, é obrigatório ter um pedido do ERP vinculado; a lead vai para Possível Cliente, sem virar cliente automaticamente.",
+      "Ao receber um pedido ou faturamento — manual ou do ERP —, a oportunidade em Novo, Proposta ou Negociação é promovida automaticamente para Fechado Ganho, com probabilidade 100% e valor estimado pelo maior valor entre o atual e os documentos. A lead vai para Possível Cliente, sem virar cliente automaticamente.",
+      "Ao marcar manualmente como FECHADO_GANHO, também é obrigatório ter um pedido ou faturamento vinculado.",
       "Ao perder a última oportunidade, o sistema pergunta: marcar a lead como Perdida ou criar uma nova oportunidade e manter a lead Qualificada. Se houver outras oportunidades, a lead fica como está e você é avisado.",
       "Use 'Verificar faturados' para sincronizar o valor do pedido do ERP na oportunidade, marcar a oportunidade como Fechado Ganho, gerar/vincular o faturamento da nota real e converter a lead em cliente. Tudo é confirmado antes de aplicar.",
       "Todas as mudanças de status passam pelo motor de automações: o sistema registra log/timeline, notifica a equipe e nunca altera a lead às escondidas.",
@@ -947,6 +948,7 @@ export const crmContent: Record<string, InfoContent> = {
       "O total do faturamento é a soma automática dos valores dos itens.",
       "Status: Emitido → Parcial → Recebido (ou Cancelado).",
       "O Retorno Real (dashboard de visitas / detalhe da viagem) é a soma dos faturamentos das oportunidades vinculadas às visitas daquela viagem.",
+      "Ao criar um faturamento para uma oportunidade em Novo, Proposta ou Negociação, ela é promovida automaticamente para Fechado Ganho.",
       "Origem ERP indica registros importados de sistemas externos, identificados pela referência externa.",
     ],
     fields: [
@@ -999,6 +1001,7 @@ export const crmContent: Record<string, InfoContent> = {
       "O total do pedido é a soma automática dos valores dos itens.",
       "Status: Aberto → Parcial → Faturado (ou Cancelado).",
       "O KPI Vendas (dashboard de visitas / detalhe da viagem) é a soma dos pedidos de venda das oportunidades vinculadas às visitas daquela viagem.",
+      "Ao criar um pedido para uma oportunidade em Novo, Proposta ou Negociação, ela é promovida automaticamente para Fechado Ganho.",
       "Origem ERP indica pedidos importados de sistemas externos, identificados pela referência externa.",
       "O botão 'Verificar faturados' no topo consulta todos os pedidos vinculados a oportunidades; o ícone da linha consulta apenas aquele pedido. Para cada nota, o sistema lê direto do ERP todos os pedidos faturados por ela e os vincula à mesma oportunidade.",
       "Ao confirmar, o sistema atualiza o valor da oportunidade com a soma dos pedidos, marca Fechado Ganho, registra o faturamento pelo valor da nota e converte a lead em cliente. Um faturamento pode estar vinculado a vários pedidos. Pedidos já convertidos aparecem como 'Já convertida'.",
@@ -1023,6 +1026,7 @@ export const crmContent: Record<string, InfoContent> = {
       "O seletor de Oportunidade tem caixa de busca com lupa: digite o título para reduzir as opções.",
       "Adicione ao menos um item com produto preenchido.",
       "O valor total do item é calculado automaticamente pela quantidade × valor unitário, mas pode ser ajustado.",
+      "Ao salvar, a oportunidade em Novo, Proposta ou Negociação é promovida automaticamente para Fechado Ganho.",
       "Use 'OUTRA' na unidade quando a medida não estiver na lista.",
     ],
     fields: [

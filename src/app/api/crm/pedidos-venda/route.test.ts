@@ -5,6 +5,7 @@ import { requireAuth } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { idsPessoasDoCliente } from "@/lib/crm/cliente-relacionamentos"
 import { registrarEventoPedidoVenda } from "@/lib/crm/timeline-pedido"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 import { createQueryBuilder, resetDb, sqlParaTexto } from "@/test/route-db-mock"
 import { GET, POST } from "./route"
 
@@ -20,6 +21,9 @@ vi.mock("@/lib/db", () => ({
 }))
 vi.mock("@/lib/crm/cliente-relacionamentos", () => ({ idsPessoasDoCliente: vi.fn() }))
 vi.mock("@/lib/crm/timeline-pedido", () => ({ registrarEventoPedidoVenda: vi.fn() }))
+vi.mock("@/lib/crm/promover-oportunidade-ganha", () => ({
+  promoverOportunidadeGanhaSeElegivel: vi.fn(),
+}))
 
 const sessionAdmin = { session: { user: { id: "1", role: "ADMIN", name: "Tiago" } }, userId: 1 }
 
@@ -136,6 +140,7 @@ describe("POST /api/crm/pedidos-venda", () => {
   beforeEach(() => {
     vi.mocked(requireAuth).mockReset()
     vi.mocked(registrarEventoPedidoVenda).mockReset()
+    vi.mocked(promoverOportunidadeGanhaSeElegivel).mockReset()
     resetDb(db)
     vi.mocked(requireAuth).mockResolvedValue(sessionAdmin as any)
   })
@@ -206,5 +211,10 @@ describe("POST /api/crm/pedidos-venda", () => {
         chaveEvento: "pedido-criacao-20",
       })
     )
+    expect(promoverOportunidadeGanhaSeElegivel).toHaveBeenCalledWith({
+      oportunidadeId: 1,
+      autor: { id: 1, nome: "Tiago" },
+      origem: "PEDIDO_VENDA_CRIADO",
+    })
   })
 })

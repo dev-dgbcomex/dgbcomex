@@ -22,6 +22,7 @@ import {
 import { registrarLog } from "@/lib/log"
 import { UNIDADES_MEDIDA, somarValoresTotais } from "@/lib/crm/documento-venda"
 import { registrarEventoPedidoVenda } from "@/lib/crm/timeline-pedido"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 
 type ItemEspelho = {
   produto: string
@@ -216,6 +217,12 @@ async function atualizarPedido(pedido: CrmPedidoVenda): Promise<boolean> {
     chaveEvento: `sincronizacao-status-${pedido.id}-${valores.statusErp}-${valores.statusErpCodigo ?? "sem-codigo"}`,
   })
 
+  await promoverOportunidadeGanhaSeElegivel({
+    oportunidadeId: pedido.oportunidadeId,
+    autor: { nome: "sincronização ERP" },
+    origem: "ERP_PEDIDO_SINCRONIZADO",
+  })
+
   return true
 }
 
@@ -308,6 +315,12 @@ export async function criarPedidoEspelho(params: {
     chaveEvento: `pedido-vinculo-erp-${created.id}`,
   })
 
+  await promoverOportunidadeGanhaSeElegivel({
+    oportunidadeId,
+    autor: { nome: usuarioNome ?? "sincronização ERP" },
+    origem: "ERP_PEDIDO_VINCULADO",
+  })
+
   return { id: created.id, numero: pedidoReferencia, status: created.status ?? null, total }
 }
 
@@ -375,6 +388,12 @@ async function atualizarFaturamento(faturamento: CrmFaturamento): Promise<boolea
     entidadeId: faturamento.id,
     usuarioNome: "sincronização ERP",
     dados: { itens: itens.length },
+  })
+
+  await promoverOportunidadeGanhaSeElegivel({
+    oportunidadeId: faturamento.oportunidadeId,
+    autor: { nome: "sincronização ERP" },
+    origem: "ERP_FATURAMENTO_SINCRONIZADO",
   })
 
   return true

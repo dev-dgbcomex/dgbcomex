@@ -32,24 +32,47 @@ describe("validarRequisitosOportunidade", () => {
     ).toBe(true)
   })
 
-  it("bloqueia FECHADO_GANHO sem pedido ERP", () => {
+  it("bloqueia FECHADO_GANHO sem pedido ou faturamento", () => {
     const r = validarRequisitosOportunidade({
       status: "FECHADO_GANHO",
       valorEstimado: 100,
       probabilidade: 50,
-      totalPedidosErp: 0,
+      totalPedidos: 0,
+      totalFaturamentos: 0,
     })
     expect(r.ok).toBe(false)
-    expect(r.bloqueio).toContain("pedido do ERP")
+    expect(r.bloqueio).toContain("pedido ou faturamento")
   })
 
-  it("libera FECHADO_GANHO com pedido ERP", () => {
+  it("libera FECHADO_GANHO com pedido", () => {
     expect(
       validarRequisitosOportunidade({
         status: "FECHADO_GANHO",
         valorEstimado: 100,
         probabilidade: 50,
-        totalPedidosErp: 1,
+        totalPedidos: 1,
+      }).ok
+    ).toBe(true)
+  })
+
+  it("libera FECHADO_GANHO com faturamento", () => {
+    expect(
+      validarRequisitosOportunidade({
+        status: "FECHADO_GANHO",
+        valorEstimado: 100,
+        probabilidade: 50,
+        totalFaturamentos: 1,
+      }).ok
+    ).toBe(true)
+  })
+
+  it("libera FECHADO_GANHO com evidência mesmo sem valor e probabilidade", () => {
+    expect(
+      validarRequisitosOportunidade({
+        status: "FECHADO_GANHO",
+        valorEstimado: null,
+        probabilidade: null,
+        totalPedidos: 1,
       }).ok
     ).toBe(true)
   })

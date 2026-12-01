@@ -9,6 +9,7 @@ import { registrarLog, notificar, notificarDelecao } from "@/lib/notificar"
 import { handleApiError } from "@/lib/api-error"
 import { normalizarItensVenda } from "@/lib/crm/documento-venda"
 import { registrarEventoPedidoVenda } from "@/lib/crm/timeline-pedido"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 
 export async function GET(req: NextRequest, { params }: { params: Promise<{ id: string }> }) {
   try {
@@ -147,6 +148,16 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
           origem: "MANUAL",
         },
         chaveEvento: `pedido-atualizacao-${pedidoId}-${Date.now()}`,
+      })
+    }
+
+    const oportunidadeEvidencia =
+      values.oportunidadeId ?? atualizado.oportunidadeId ?? existente.oportunidadeId
+    if (oportunidadeEvidencia) {
+      await promoverOportunidadeGanhaSeElegivel({
+        oportunidadeId: oportunidadeEvidencia,
+        autor: { id: auth.userId, nome: session.user.name },
+        origem: "PEDIDO_VENDA_ATUALIZADO",
       })
     }
 

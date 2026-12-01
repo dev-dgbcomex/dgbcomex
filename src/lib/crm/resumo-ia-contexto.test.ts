@@ -124,24 +124,30 @@ describe("resumo-ia-contexto", () => {
   })
 
   it("classifica como QUENTE por pedido no mês mesmo com status ABERTO", async () => {
-    vi.mocked(db.execute)
-      .mockResolvedValue([{ faixa: "QUENTE" }])
-      .mockResolvedValueOnce([
-        {
-          contexto: {
-            entidade: { tipo: "cliente", id: 12, nome: "Cliente" },
-            oportunidades: [],
-            pedidos: [{ numero: "00007095", dataEmissao: "2026-11-18T00:00:00.000Z", status: "ABERTO", total: 702 }],
+    vi.useFakeTimers()
+    vi.setSystemTime(new Date("2026-11-25T12:00:00Z"))
+    try {
+      vi.mocked(db.execute)
+        .mockResolvedValue([{ faixa: "QUENTE" }])
+        .mockResolvedValueOnce([
+          {
+            contexto: {
+              entidade: { tipo: "cliente", id: 12, nome: "Cliente" },
+              oportunidades: [],
+              pedidos: [{ numero: "00007095", dataEmissao: "2026-11-18T00:00:00.000Z", status: "ABERTO", total: 702 }],
+            },
           },
-        },
-      ])
+        ])
 
-    const contexto = await buscarContextoResumoIA({ tipo: "cliente", id: 12 })
+      const contexto = await buscarContextoResumoIA({ tipo: "cliente", id: 12 })
 
-    expect(db.execute).toHaveBeenCalledTimes(2)
-    expect(contexto.temperatura?.faixa).toBe("QUENTE")
-    expect(contexto.temperatura?.motivo).toContain("00007095")
-    expect(contexto.temperatura?.motivo).toContain("status do pedido não altera a faixa")
+      expect(db.execute).toHaveBeenCalledTimes(2)
+      expect(contexto.temperatura?.faixa).toBe("QUENTE")
+      expect(contexto.temperatura?.motivo).toContain("00007095")
+      expect(contexto.temperatura?.motivo).toContain("status do pedido não altera a faixa")
+    } finally {
+      vi.useRealTimers()
+    }
   })
 
   it("busca o contexto consolidado via uma única consulta no formato do postgres-js", async () => {

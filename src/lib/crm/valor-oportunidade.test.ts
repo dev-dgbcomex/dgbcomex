@@ -2,7 +2,11 @@
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { db } from "@/lib/db"
 import { createQueryBuilder } from "@/test/route-db-mock"
-import { recalcularValorOportunidade, somaOportunidade } from "./valor-oportunidade"
+import {
+  recalcularValorOportunidade,
+  somaFaturamentosOportunidade,
+  somaOportunidade,
+} from "./valor-oportunidade"
 
 vi.mock("@/lib/db", () => ({ db: { select: vi.fn(), update: vi.fn() } }))
 
@@ -18,6 +22,14 @@ describe("valor-oportunidade", () => {
     )
 
     expect(await somaOportunidade(7)).toBe(125.5)
+  })
+
+  it("soma os itens de todos os faturamentos da oportunidade", async () => {
+    vi.mocked(db.select).mockReturnValue(
+      createQueryBuilder([{ valorTotal: "80" }, { valorTotal: "20.25" }])
+    )
+
+    expect(await somaFaturamentosOportunidade(7)).toBe(100.25)
   })
 
   it("grava o valor recalculado e a data de atualização", async () => {

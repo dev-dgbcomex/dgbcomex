@@ -879,6 +879,22 @@
 - **Arquivos Envolvidos:** `src/lib/markdown-ia-pdf.ts`, `src/lib/markdown-ia-pdf.test.ts`, `src/lib/crm/saude-prospeccao-ia-export.ts`, `src/lib/crm/saude-prospeccao-ia-export.test.ts`, `src/lib/info-content/crm.ts`, `src/lib/info-content/info-content.test.ts`, `docs/opencode-nemotron.md`, `docs/Sessoes.md`.
 - **Testes:** foco 5 arquivos / 73 testes verdes; `npm run test` → 508 arquivos / 3001 testes passados; `tsc --noEmit` limpo; `npm run lint` apenas warnings pré-existentes; `npm run build` OK.
 
+### Sessão 57 — Ganho automático por pedido ou faturamento
+
+- **Data:** 2026-12-01
+- **Commit:** `feat(crm): promove oportunidade ganha por pedido ou faturamento`
+- **Tarefa:** promover automaticamente para Fechado Ganho as oportunidades em Novo, Proposta ou Negociação que receberem um pedido ou faturamento, tanto no CRM manual quanto na sincronização do ERP, e aplicar o mesmo critério às oportunidades antigas.
+- **Resultado:**
+  - Novo `src/lib/crm/promover-oportunidade-ganha.ts`: `promoverOportunidadeGanhaSeElegivel` consulta pedidos e faturamentos da oportunidade, exige evidência, calcula o maior valor entre o estimado atual, a soma dos pedidos e a soma dos faturamentos, passa `probabilidade=100` e chama o motor de automações para `FECHADO_GANHO`.
+  - `FECHADO_GANHO` deixou de exigir valor/probabilidade e passou a exigir apenas evidência de venda (`exigeEvidenciaVenda`); a mensagem única é "Vincule um pedido ou faturamento antes de marcar a oportunidade como ganha".
+  - `processarStatusOportunidade` consulta pedidos e faturamentos, aceita os dois como evidência, persiste `valorEstimado`/`probabilidade` informados e registra timeline em todos os pedidos vinculados.
+  - `POST/PUT /api/crm/pedidos-venda`, `POST/PUT /api/crm/faturamentos`, `atualizarPedido`, `criarPedidoEspelho` e `atualizarFaturamento` chamam a promoção após gravar o documento; falha na promoção não desfaz a evidência.
+  - Novo `scripts/backfill-ganho-oportunidades.js` e script npm `db:backfill-ganho`: modo simulação por padrão, `--apply` para gravar, `--db=neon|local|all`, transação por banco e timeline idempotente por `chaveEvento`.
+  - Backfill aplicado: Neon oportunidade 16 ("Orçamento Triade"); local oportunidades 10, 12, 13, 15, 16, 17 e 18. Nova simulação retornou 0 pendentes.
+  - Modal "i" atualizado em oportunidades, faturamentos, pedidos de venda e novo faturamento; testes de lib, rotas e UI ajustados. Teste de temperatura que dependia da data real passou a congelar 25/11/2026.
+- **Arquivos Envolvidos:** `src/lib/crm/promover-oportunidade-ganha.ts`, `src/lib/crm/promover-oportunidade-ganha.test.ts`, `src/lib/crm/requisitos-status.ts`, `src/lib/crm/requisitos-status.test.ts`, `src/lib/crm/automacoes-crm.ts`, `src/lib/crm/automacoes-crm.test.ts`, `src/lib/crm/valor-oportunidade.ts`, `src/lib/crm/valor-oportunidade.test.ts`, `src/app/api/crm/pedidos-venda/route.ts`, `src/app/api/crm/pedidos-venda/[id]/route.ts`, `src/app/api/crm/faturamentos/route.ts`, `src/app/api/crm/faturamentos/[id]/route.ts`, `src/lib/crm/erp-espelho.ts`, `scripts/backfill-ganho-oportunidades.js`, `package.json`, `src/lib/info-content/crm.ts`, `src/lib/info-content/info-content.test.ts`, `src/lib/crm/resumo-ia-contexto.test.ts`, `docs/Sessoes.md`.
+- **Testes:** foco 13 arquivos / 154 testes verdes; `npm run test` → 509 arquivos / 3010 testes passados; `tsc --noEmit` limpo; `npm run lint` apenas warnings pré-existentes; `npm run build` OK com `NODE_OPTIONS=--max-old-space-size=6144`.
+
 ---
 
 ## Estrutura de Comandos

@@ -7,6 +7,7 @@ import { crmOportunidades } from "@/lib/db/schema/crm-oportunidades"
 import { eq, desc, sql, ilike, or, and, count } from "drizzle-orm"
 import { registrarLog } from "@/lib/notificar"
 import { normalizarItensVenda } from "@/lib/crm/documento-venda"
+import { promoverOportunidadeGanhaSeElegivel } from "@/lib/crm/promover-oportunidade-ganha"
 
 export async function GET(req: NextRequest) {
   try {
@@ -146,6 +147,12 @@ export async function POST(req: NextRequest) {
       entidade: "CrmFaturamento",
       entidadeId: faturamento.id,
       usuarioNome: session.user.name,
+    })
+
+    await promoverOportunidadeGanhaSeElegivel({
+      oportunidadeId,
+      autor: { id: auth.userId, nome: session.user.name },
+      origem: "FATURAMENTO_CRIADO",
     })
 
     return NextResponse.json(faturamento, { status: 201 })

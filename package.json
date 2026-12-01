@@ -19,6 +19,7 @@
     "db:verificar-local": "node scripts/verify-neon-local.js",
     "db:comparar": "node scripts/compare-schemas.js",
     "db:normalizar-documentos": "node scripts/normalizar-documentos.js",
+    "db:backfill-ganho": "node scripts/backfill-ganho-oportunidades.js",
     "test": "vitest run",
     "test:watch": "vitest"
   },

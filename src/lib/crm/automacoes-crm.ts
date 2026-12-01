@@ -1,5 +1,6 @@
 import { and, eq, ne } from "drizzle-orm"
 import { db } from "@/lib/db"
+import { crmFaturamentos } from "@/lib/db/schema/crm-faturamentos"
 import { crmLeads } from "@/lib/db/schema/crm-leads"
 import { crmOportunidades } from "@/lib/db/schema/crm-oportunidades"
 import { crmPedidosVenda } from "@/lib/db/schema/crm-pedidos-venda"
@@ -281,22 +282,26 @@ async function processarStatusOportunidade(entrada: EntradaAutomacao): Promise<R
     ? await db.select().from(crmLeads).where(eq(crmLeads.id, leadId)).limit(1)
     : [undefined]
 
-  if (statusNovo === "FECHADO_GANHO") {
-    const pedidos = await db
-      .select({ id: crmPedidosVenda.id })
-      .from(crmPedidosVenda)
-      .where(
-        and(
-          eq(crmPedidosVenda.oportunidadeId, oportunidade.id),
-          eq(crmPedidosVenda.origem, "ERP")
-        )
-      )
-    if (pedidos.length === 0) {
-      return bloqueado(
-        entrada,
-        "Vincule um pedido do ERP antes de marcar a oportunidade como ganha"
-      )
-    }
+  const pedidos =
+    statusNovo === "FECHADO_GANHO"
+      ? await db
+          .select({ id: crmPedidosVenda.id })
+          .from(crmPedidosVenda)
+          .where(eq(crmPedidosVenda.oportunidadeId, oportunidade.id))
+      : []
+  const faturamentos =
+    statusNovo === "FECHADO_GANHO"
+      ? await db
+          .select({ id: crmFaturamentos.id })
+          .from(crmFaturamentos)
+          .where(eq(crmFaturamentos.oportunidadeId, oportunidade.id))
+      : []
+
+  if (statusNovo === "FECHADO_GANHO" && pedidos.length === 0 && faturamentos.length === 0) {
+    return bloqueado(
+      entrada,
+      "Vincule um pedido ou faturamento antes de marcar a oportunidade como ganha"
+    )
   }
 
   let totalOutras = 0
@@ -331,32 +336,37 @@ async function processarStatusOportunidade(entrada: EntradaAutomacao): Promise<R
 
   const agora = new Date()
 
-  const totalPedidosErp = await db
-    .select({ id: crmPedidosVenda.id })
-    .from(crmPedidosVenda)
-    .where(
-      and(
-        eq(crmPedidosVenda.oportunidadeId, oportunidade.id),
-        eq(crmPedidosVenda.origem, "ERP")
-      )
-    )
   const validacaoOportunidade = validarRequisitosOportunidade({
     status: statusNovo,
     valorEstimado: entrada.valorEstimado ?? oportunidade.valorEstimado,
     probabilidade: entrada.probabilidade ?? oportunidade.probabilidade,
-    totalPedidosErp: totalPedidosErp.length,
+    totalPedidos: pedidos.length,
+    totalFaturamentos: faturamentos.length,
     motivoPerda: entrada.motivoPerda,
   })
   if (!validacaoOportunidade.ok) {
     return bloqueado(entrada, validacaoOportunidade.bloqueio ?? "Operação bloqueada")
   }
 
+  const valorEstimadoAtualizacao =
+    entrada.valorEstimado !== undefined && entrada.valorEstimado !== null
+      ? String(entrada.valorEstimado)
+      : undefined
+  const probabilidadeAtualizacao = Number(entrada.probabilidade)
   const [atualizada] = await db
     .update(crmOportunidades)
     .set({
       status: statusNovo,
       motivoPerda: statusNovo === "FECHADO_PERDIDO" ? entrada.motivoPerda : null,
       updatedAt: agora,
+      ...(valorEstimadoAtualizacao !== undefined
+        ? { valorEstimado: valorEstimadoAtualizacao }
+        : {}),
+      ...(Number.isFinite(probabilidadeAtualizacao) &&
+      entrada.probabilidade !== undefined &&
+      entrada.probabilidade !== null
+        ? { probabilidade: Math.round(probabilidadeAtualizacao) }
+        : {}),
     })
     .where(eq(crmOportunidades.id, oportunidade.id))
     .returning()
@@ -472,7 +482,7 @@ async function processarStatusOportunidade(entrada: EntradaAutomacao): Promise<R
   })
 
   if (statusNovo === "FECHADO_GANHO") {
-    for (const pedido of totalPedidosErp) {
+    for (const pedido of pedidos) {
       await registrarEventoPedidoVenda({
         pedidoVendaId: pedido.id,
         oportunidadeId: oportunidade.id,

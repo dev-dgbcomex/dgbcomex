@@ -95,10 +95,11 @@ describe("processarAutomacaoCRM", () => {
     )
   })
 
-  it("exige pedido do ERP para fechar como ganho", async () => {
+  it("exige pedido ou faturamento para fechar como ganho", async () => {
     vi.mocked(db.select)
       .mockReturnValueOnce(createQueryBuilder([oportunidade]))
       .mockReturnValueOnce(createQueryBuilder([lead]))
+      .mockReturnValueOnce(createQueryBuilder([]))
       .mockReturnValueOnce(createQueryBuilder([]))
 
     const resultado = await processarAutomacaoCRM({
@@ -109,7 +110,7 @@ describe("processarAutomacaoCRM", () => {
     })
 
     expect(resultado.ok).toBe(false)
-    expect(resultado.bloqueio).toMatch(/pedido do ERP/i)
+    expect(resultado.bloqueio).toMatch(/pedido ou faturamento/i)
   })
 
   it("pede uma decisão ao perder a última oportunidade da lead", async () => {
