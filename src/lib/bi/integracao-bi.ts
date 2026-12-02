@@ -23,6 +23,7 @@ export const ROTA_DETALHE: Record<string, string> = {
   "Custos Administrativos Mensal": "/bi/integracoes/custos-administrativos",
   "Custos Administrativos Anual": "/bi/integracoes/custos-administrativos-anual",
   "Contas Pagas": "/bi/integracoes/contas-pagas",
+  "Contas a Pagar Programado": "/bi/integracoes/contas-a-pagar-programado",
 }
 
 /** Tela de detalhe → nome da integração que a atende (o inverso do ROTA_DETALHE). */

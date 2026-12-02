@@ -1679,6 +1679,23 @@ export const searchRegistry: SearchItem[] = [
     module: "BI",
   },
   {
+    id: "bi-contas-a-pagar-programado",
+    label: "BI — Contas a Pagar Programado",
+    keywords: [
+      "bi",
+      "contas",
+      "pagar",
+      "programado",
+      "vencimento",
+      "fornecedor",
+      "titulo",
+      "parcela",
+    ],
+    href: "/bi/integracoes/contas-a-pagar-programado",
+    description: "Títulos em aberto a pagar por vencimento, fornecedor e situação",
+    module: "BI",
+  },
+  {
     id: "bi-custos-administrativos",
     label: "BI — Custos Administrativos",
     keywords: ["bi", "custos", "administrativo", "despesa", "mensal"],

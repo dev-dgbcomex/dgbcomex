@@ -139,6 +139,105 @@ export const biContent: Record<string, InfoContent> = {
       },
     ],
   },
+  "/bi/integracoes/contas-a-pagar-programado": {
+    title: "Contas a Pagar Programado — títulos em aberto",
+    description:
+      "Detalhe do card 'Contas a Pagar Programado': os títulos em aberto no ERP com vencimento do mês de referência em diante, uma linha por parcela. A tela mostra os quatro números do card, o total vencido no mês, os gráficos por mês, fornecedor, empresa e situação e um card expansível por fornecedor. O valor é sempre a parcela bruta (Valor_Parcela), como no card; o saldo aparece como informação complementar em cada título.",
+    rules: [
+      "O valor usa a parcela bruta (Valor_Parcela) da view VW_Pag_Titulo_Aberto, não o saldo. O saldo (Valor_Saldo) aparece só como informação complementar. É a mesma SQL do card do BI, então o total da tela fecha exatamente com ele.",
+      "A janela vai do 1º dia do mês de referência até 31/12/2050 e considera as empresas 13 e 14. Títulos de meses anteriores não entram no total; por isso 'Vencidos no mês' olha só as parcelas do próprio mês que já passaram da data de hoje.",
+      "A contagem de documentos é COUNT(DISTINCT Documento): um título com várias parcelas conta uma vez no card, mesmo aparecendo em mais de um fornecedor ou agrupamento.",
+      "Os quatro primeiros cards repetem o card: quantidade de títulos, valor total, quantidade no mês e valor no mês. O quinto card mostra os títulos vencidos dentro do mês atual e o valor das parcelas vencidas.",
+      "Os cards do topo usam a cor do tema Dracula e um pequeno ícone, derivados do título. A cor é só identificação visual; o número é o que a API devolveu.",
+      "Os filtros de fornecedor, empresa, situação, mês de vencimento e a busca rodam na tela, sem nova consulta ao ERP. Eles mudam os gráficos, os cards de fornecedor e o CSV, mas não os cinco indicadores do topo — esses continuam sendo o retrato do card.",
+      "Cada card de fornecedor abre as parcelas que formam o valor, com vencimento, documento, situação, referente, valor bruto e saldo. Uma parcela vencida mostra quantos dias está em atraso.",
+      "Os gráficos respeitam os filtros ativos: a série mês a mês, o top 8 de fornecedores, a participação por empresa e a situação dos títulos são recalculados sobre as parcelas filtradas.",
+      "O CSV respeita exatamente o filtro ativo, sai com BOM UTF-8 e traz os valores como número, para somar direto no Excel.",
+      "No topo, a integração em uso é a mesma do card no painel. O botão 'Importar via API' lista as APIs da tela BI com essa integração já selecionada; ao confirmar, a tela relê os títulos do ERP.",
+    ],
+    columns: [
+      {
+        name: "Vencimento",
+        desc: "Data de vencimento da parcela. É a data que define o mês e a situação do título.",
+      },
+      {
+        name: "Documento",
+        desc: "Documento, série e parcela. Quando o mesmo título tem várias parcelas, cada uma aparece em sua própria linha.",
+      },
+      {
+        name: "Situação",
+        desc: "Vencido, Vence hoje, Vence no mês ou A vencer. Vencido mostra também os dias em atraso.",
+      },
+      {
+        name: "Referente",
+        desc: "Histórico do título no ERP, quando informado.",
+      },
+      {
+        name: "Valor da parcela",
+        desc: "Valor bruto da parcela (Valor_Parcela): é ele que soma o card e os grupos.",
+      },
+      {
+        name: "Saldo",
+        desc: "Valor ainda em aberto (Valor_Saldo). É informação complementar e não entra no total do card.",
+      },
+    ],
+    fields: [
+      {
+        name: "Fornecedor",
+        desc: "Dropdown com os fornecedores dos títulos carregados. Aceita digitação e ignora acento e caixa.",
+      },
+      {
+        name: "Empresa",
+        desc: "Empresa do título (13 ou 14).",
+      },
+      {
+        name: "Situação",
+        desc: "Vencido, Vence hoje, Vence no mês ou A vencer.",
+      },
+      {
+        name: "Mês de vencimento",
+        desc: "Recorta os títulos pelo mês do vencimento. 'Todos os meses' mostra a janela inteira.",
+      },
+      {
+        name: "Buscar nos títulos",
+        desc: "Procura em documento, série, parcela, fornecedor, razão social, referente, empresa e situação. É instantâneo e não vai ao ERP.",
+      },
+      {
+        name: "Limpar filtros",
+        desc: "Volta para todos os fornecedores, empresas, situações e meses, e limpa a busca.",
+      },
+      {
+        name: "Exportar CSV",
+        desc: "Baixa as parcelas do filtro ativo, com valor bruto, saldo e situação.",
+      },
+      {
+        name: "Recarregar do ERP",
+        desc: "Repete a consulta do mesmo mês de referência.",
+      },
+      {
+        name: "Integração",
+        desc: "API que está atendendo a tela, lida do cadastro de integrações (é o mesmo card do painel).",
+      },
+      {
+        name: "Importar via API",
+        desc: "Abre a lista de APIs da tela BI com a integração em uso já selecionada e relê os títulos do ERP.",
+      },
+    ],
+    examples: [
+      {
+        title: "Por que o total não é a soma dos saldos",
+        desc: "O card de Contas a Pagar Programado usa Valor_Parcela. Um título de R$ 10.000,00 com R$ 2.000,00 já baixados entra com R$ 10.000,00 no total e mostra R$ 8.000,00 de saldo na linha. Somar saldos daria um número menor e não fecharia com o painel.",
+      },
+      {
+        title: "Um título, várias parcelas",
+        desc: "Se o documento 000123 tem três parcelas no mês, os quatro cards contam um único título, mas os gráficos e os cards de fornecedor somam as três parcelas. Expandir o fornecedor mostra as três linhas com o mesmo documento e parcelas diferentes.",
+      },
+      {
+        title: "Vencido no mês x vencido em meses anteriores",
+        desc: "A janela começa no 1º dia do mês de referência. Um título vencido em novembro não aparece em dezembro; 'Vencidos no mês' mostra só o que venceu antes de hoje dentro do próprio mês. Para conferir a carteira antiga, é preciso mudar a data de referência da consulta.",
+      },
+    ],
+  },
   "/bi/integracoes/custos-administrativos-anual": {
     title: "Custo administrativo — 12 meses fechados",
     description:

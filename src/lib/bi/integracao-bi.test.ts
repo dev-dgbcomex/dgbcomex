@@ -7,6 +7,7 @@ const INTEGRACOES = [
   { id: 3, nome: "Contas Pagas", baseUrl: "http://erp/contas-pagas/{data}" },
   { id: 4, nome: "Custos Administrativos Anual", baseUrl: "http://erp/custos-administrativos-anual" },
   { id: 5, nome: "Custos Administrativos Mensal", baseUrl: "http://erp/custos-administrativos-mensal" },
+  { id: 6, nome: "Contas a Pagar Programado", baseUrl: "http://erp/contas-a-pagar-programado/{data}" },
 ]
 
 describe("resolverIntegracaoBi", () => {
@@ -48,6 +49,9 @@ describe("resolverIntegracaoBi", () => {
   it("acha pela rota da tela, que é o inverso do mapa do card", () => {
     expect(resolverIntegracaoBi(INTEGRACOES, "/bi/integracoes/faturamento")?.id).toBe(1)
     expect(resolverIntegracaoBi(INTEGRACOES, "/bi/integracoes/contas-pagas")?.id).toBe(3)
+    expect(
+      resolverIntegracaoBi(INTEGRACOES, "/bi/integracoes/contas-a-pagar-programado")?.id
+    ).toBe(6)
     expect(
       resolverIntegracaoBi(INTEGRACOES, "/bi/integracoes/custos-administrativos")?.id
     ).toBe(5)

@@ -153,10 +153,32 @@ describe("getInfoContent", () => {
     expect(texto).toMatch(/derivad[oa]s? do título/i)
   })
 
+  it("o conteúdo de Contas a Pagar Programado reflete a parcela bruta e os filtros locais", () => {
+    const conteudo = getInfoContent("/bi/integracoes/contas-a-pagar-programado")
+    expect(conteudo).not.toBeNull()
+
+    const texto = [
+      conteudo?.description ?? "",
+      ...(conteudo?.rules ?? []),
+      ...(conteudo?.fields ?? []).map((f) => `${f.name}: ${f.desc}`),
+      ...(conteudo?.examples ?? []).map((e) => `${e.title}: ${e.desc}`),
+    ].join("\n")
+
+    expect(texto).toMatch(/Valor_Parcela/)
+    expect(texto).toMatch(/não é a soma dos saldos|não o saldo/i)
+    expect(texto).toMatch(/Valor_Saldo/)
+    expect(texto).toMatch(/COUNT\(DISTINCT Documento\)/)
+    expect(texto).toMatch(/Vencidos no mês/)
+    expect(texto).toMatch(/sem nova consulta ao ERP/)
+    expect(texto).toMatch(/mês de vencimento/i)
+    expect(texto).toMatch(/2050/)
+  })
+
   it("as telas do BI e do WMS mostram a integração em uso e o Importar via API", () => {
     const telas = [
       "/bi/integracoes/faturamento",
       "/bi/integracoes/contas-pagas",
+      "/bi/integracoes/contas-a-pagar-programado",
       "/bi/integracoes/custos-administrativos",
       "/bi/integracoes/custos-administrativos-anual",
       "/wms/pedidos",
