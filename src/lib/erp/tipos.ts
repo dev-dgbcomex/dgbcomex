@@ -71,6 +71,25 @@ export type ListaErp<T> = {
 
 export type TipoVinculoErp = "PEDIDO" | "FATURAMENTO"
 
+export interface ClienteErp {
+  id: number
+  razao_social: string
+  nome_fantasia?: string
+  cnpj_cpf: string
+  email?: string
+  telefone?: string
+  endereco?: string
+  insc_estadual?: string
+}
+
+export interface RepresentanteErp {
+  id: number
+  nome: string
+  email?: string
+  telefone?: string
+  cargo?: string
+}
+
 /** Status do pedido no ERP: 1 Em análise · 2 Aprovado · 3 Cancelado · 4 Análise comercial. */
 export function statusPedidoParaCrm(statusErp: string | null | undefined): string {
   if (statusErp === "3") return "CANCELADO"
