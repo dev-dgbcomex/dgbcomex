@@ -8,6 +8,8 @@ const INTEGRACOES = [
   { id: 4, nome: "Custos Administrativos Anual", baseUrl: "http://erp/custos-administrativos-anual" },
   { id: 5, nome: "Custos Administrativos Mensal", baseUrl: "http://erp/custos-administrativos-mensal" },
   { id: 6, nome: "Contas a Pagar Programado", baseUrl: "http://erp/contas-a-pagar-programado/{data}" },
+  { id: 7, nome: "Clientes", baseUrl: "http://erp/clientes/{data}" },
+  { id: 8, nome: "Representantes", baseUrl: "http://erp/representantes/{data}" },
 ]
 
 describe("resolverIntegracaoBi", () => {
