@@ -436,3 +436,5 @@ Inspirado pelo sistema **[Apontador](https://github.com/devtiagoabreu/apontador)
 
 [![GitHub](https://img.shields.io/badge/GitHub-@devtiagoabreu-181717?logo=github)](https://github.com/devtiagoabreu)
 [![LinkedIn](https://img.shields.io/badge/LinkedIn-Tiago%20Abreu-0077B5?logo=linkedin)](https://linkedin.com/in/devtiagoabreu)
+S t a t u s :   I n t e g r a ç õ e s   d e   C l i e n t e s   e   R e p r e s e n t a n t e s   c o n f i g u r a d a s   ( 2 0 2 6 - 1 2 - 0 3 )  
+ 
