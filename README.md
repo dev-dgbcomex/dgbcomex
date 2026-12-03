@@ -15,6 +15,13 @@ Sistema de gestão de desenvolvimento de produtos têxteis (PDM — Product Deve
 
 ---
 
+### Integrações de Clientes e Representantes (2026-12-03)
+- Integração **Clientes** (id 7) – rota `/api/crm/erp/clientes` e tela `/comercial/clientes`.
+- Integração **Representantes** (id 8) – rota `/api/crm/erp/representantes` e tela `/comercial/representantes`.
+- Modal `ImportarErpModal` pronto para uso nas respectivas telas.
+
+---
+
 ## Funcionalidades
 
 ### Módulo Comercial
