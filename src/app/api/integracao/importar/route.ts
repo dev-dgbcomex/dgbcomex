@@ -3,6 +3,7 @@ import { getServerSession } from "next-auth"
 import { authOptions } from "@/lib/auth"
 import { db } from "@/lib/db"
 import { clientes } from "@/lib/db/schema/clientes"
+import { representantes } from "@/lib/db/schema/representantes"
 import { fornecedores, fios } from "@/lib/db/schema/fios"
 import { coresSolidas, coresFundo } from "@/lib/db/schema/cores"
 import { estampas } from "@/lib/db/schema/estampas"
@@ -20,6 +21,7 @@ const entityConfig: Record<
   { table: any; uniqueFields: string[]; idField?: string } | null
 > = {
   clientes: { table: clientes, uniqueFields: ["cnpj"] },
+  representantes: { table: representantes, uniqueFields: ["cnpj"] },
   fornecedores: { table: fornecedores, uniqueFields: ["cnpj"] },
   fios: { table: fios, uniqueFields: ["codigoFio", "codigoFioCompleto"] },
   coresSolidas: { table: coresSolidas, uniqueFields: ["codigo"] },
