@@ -15,6 +15,7 @@ export async function GET(req: NextRequest) {
 
     const { searchParams } = new URL(req.url)
     const q = searchParams.get("q")?.trim() || ""
+    const todos = searchParams.get("todos") === "1"
 
     let resultados
 
@@ -30,13 +31,13 @@ export async function GET(req: NextRequest) {
           )
         )
         .orderBy(desc(clientes.createdAt))
-        .limit(20)
+        .limit(todos ? 10000 : 20)
     } else {
       resultados = await db
         .select({ ...getTableColumns(clientes), ...contadoresCliente() })
         .from(clientes)
         .orderBy(desc(clientes.createdAt))
-        .limit(20)
+        .limit(todos ? 10000 : 20)
     }
 
     return NextResponse.json(resultados)

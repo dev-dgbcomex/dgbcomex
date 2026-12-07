@@ -83,6 +83,7 @@ export default function ImportarApiModal({
     []
   )
   const [searchQuery, setSearchQuery] = useState("")
+  const [filtroInatividade, setFiltroInatividade] = useState<"3" | "6" | "12" | "24" | null>(null)
 
   useEffect(() => {
     if (!buscarExistentes) return
@@ -274,15 +275,65 @@ export default function ImportarApiModal({
     return val == null || String(val).trim() === ""
   }
 
-  const columns = items.length > 0 ? Object.keys(items[0]) : []
+  // Colunas fixas em ordem de exibicao para a importacao de clientes
+  const COLUNAS_PRIORIDADE = [
+    "nome",
+    "cnpj",
+    "ultimo_faturamento",
+    "produtos_ultimo_faturamento",
+  ]
+  // Colunas que nunca devem aparecer na tabela do modal
+  const COLUNAS_OCULTAS = new Set(["id", "codigo_cliente"])
+
+  function calcularColumns() {
+    if (items.length === 0) return []
+    const todas = Object.keys(items[0])
+    const prioridadePresentes = COLUNAS_PRIORIDADE.filter((c) => todas.includes(c))
+    const restantes = todas.filter(
+      (c) => !COLUNAS_OCULTAS.has(c) && !prioridadePresentes.includes(c)
+    )
+    return [...prioridadePresentes, ...restantes]
+  }
+
+  const columns = calcularColumns()
+
+  // Filtro de inatividade baseado na data do ultimo faturamento
+  function calcularDataCorte(meses: number): Date {
+    const hoje = new Date()
+    hoje.setHours(0, 0, 0, 0)
+    const corte = new Date(hoje)
+    corte.setMonth(corte.getMonth() - meses)
+    return corte
+  }
+
+  function itemSatisfazFiltroInatividade(item: any): boolean {
+    if (!filtroInatividade) return true
+    const ultimoFat = item.ultimo_faturamento
+    if (!ultimoFat) return true // sem faturamento nao filtra
+    const dataUltimoFat = new Date(ultimoFat)
+    if (isNaN(dataUltimoFat.getTime())) return true
+
+    const hoje = new Date()
+    hoje.setHours(0, 0, 0, 0)
+    const mesesNum = parseInt(filtroInatividade, 10)
+    const corteAtual = calcularDataCorte(mesesNum) // ex: 3 meses atras
+    const corteProximo = calcularDataCorte(mesesNum * 2) // ex: 6 meses atras
+
+    if (mesesNum === 24) {
+      // +24 MESES: ultimo faturamento ha mais de 24 meses
+      return dataUltimoFat < corteAtual
+    }
+    // +3/+6/+12 MESES: entre X e 2X meses
+    return dataUltimoFat < corteAtual && dataUltimoFat >= corteProximo
+  }
+
   const filteredItems = items.filter(
     (item: any) =>
-      !searchQuery ||
-      columns.some((col: any) =>
-        String(item[col] ?? "")
-          .toLowerCase()
-          .includes(searchQuery.toLowerCase())
-      )
+      itemSatisfazFiltroInatividade(item) &&
+      (!searchQuery ||
+        columns.some((col: any) =>
+          String(item[col] ?? "").toLowerCase().includes(searchQuery.toLowerCase())
+        ))
   )
   const filteredSelectedRows = new Set(
     [...selectedRows].filter((i: any) => filteredItems.includes(items[i]))
@@ -464,6 +515,42 @@ export default function ImportarApiModal({
                           </Button>
                         ))}
                       </div>
+                      <div className="flex items-center gap-1">
+                        <span className="text-xs text-slate-500 mr-1">Inatividade:</span>
+                        {[
+                          { label: "+3 MESES", value: "3" as const },
+                          { label: "+6 MESES", value: "6" as const },
+                          { label: "+12 MESES", value: "12" as const },
+                          { label: "+24 MESES", value: "24" as const },
+                        ].map((f) => (
+                          <Button
+                            key={f.label}
+                            variant={
+                              filtroInatividade === f.value
+                                ? "default"
+                                : "outline"
+                            }
+                            size="xs"
+                            onClick={() =>
+                              setFiltroInatividade(
+                                filtroInatividade === f.value ? null : f.value
+                              )
+                            }
+                            className="border-slate-400 text-slate-600 dark:border-slate-600 dark:text-slate-400 dark:hover:border-slate-400 dark:hover:text-slate-200"
+                          >
+                            {f.label}
+                          </Button>
+                        ))}
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => setFiltroInatividade(null)}
+                          disabled={!filtroInatividade}
+                          className="border-slate-400 text-slate-600 dark:border-slate-600 dark:text-slate-400"
+                        >
+                          Limpar
+                        </Button>
+                      </div>
                     </div>
                     <div className="border border-slate-200 dark:border-slate-800 rounded-lg overflow-auto max-h-96">
                       <table className="w-full text-sm">
@@ -550,6 +637,7 @@ export default function ImportarApiModal({
                     {uniqueKey
                       ? ` | ${items.filter((i: any) => hasMissingRequiredField(i)).length} sem ${uniqueKey}`
                       : ""}
+                    {filtroInatividade ? ` | filtro: +${filtroInatividade} MESES` : ""}
                   </span>
                   {integracao?.mapping?.uniqueKey && (
                     <span className="flex items-center gap-1">

@@ -92,6 +92,8 @@ export default function ClientesPage() {
     href: `/comercial/clientes/${cliente.id}`,
   }))
   const [showApiImport, setShowApiImport] = useState(false)
+  const [clientesTodos, setClientesTodos] = useState<Cliente[]>([])
+  const [clientesTodosCarregando, setClientesTodosCarregando] = useState(false)
 
   const [solicModal, setSolicModal] = useState<{
     cliente: Cliente
@@ -254,7 +256,26 @@ export default function ClientesPage() {
             filename="clientes-comercial"
             title="Clientes"
           />
-          <Button variant="outline" onClick={() => setShowApiImport(true)} className="gap-2">
+          <Button
+            variant="outline"
+            onClick={async () => {
+              setClientesTodosCarregando(true)
+              try {
+                const res = await fetch("/api/clientes?todos=1")
+                if (res.ok) {
+                  const data = await res.json()
+                  setClientesTodos(data)
+                }
+              } catch {
+                console.error("Erro ao carregar todos os clientes para importacao")
+              } finally {
+                setClientesTodosCarregando(false)
+                setShowApiImport(true)
+              }
+            }}
+            className="gap-2"
+            disabled={clientesTodosCarregando}
+          >
             <Database size={16} />
             Importar via API
           </Button>
@@ -687,10 +708,16 @@ export default function ClientesPage() {
       {showApiImport && (
         <ImportarApiModal
           tela="clientes"
-          existingRecords={clientes}
+          existingRecords={clientesTodos.length > 0 ? clientesTodos : clientes}
           existingKey="idIntegracao"
-          onImportado={() => window.location.reload()}
-          onClose={() => setShowApiImport(false)}
+          onImportado={() => {
+            setClientesTodos([])
+            window.location.reload()
+          }}
+          onClose={() => {
+            setClientesTodos([])
+            setShowApiImport(false)
+          }}
         />
       )}
 
