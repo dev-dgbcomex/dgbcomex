@@ -19,6 +19,9 @@ import {
   Trash2,
   Settings2,
   Activity,
+  Inbox,
+  Archive,
+  ArchiveRestore,
 } from "lucide-react"
 import { toast } from "sonner"
 import { FloatableKanban } from "@/components/crm/floatable-kanban"
@@ -31,8 +34,18 @@ import { STATUS_OPORTUNIDADE_PADRAO } from "@/lib/crm/status-oportunidade"
 import { VerificarPedidosFaturados } from "@/components/crm/verificar-pedidos-faturados"
 import type { Oportunidade } from "./types"
 
-async function fetchOportunidades(mine: boolean): Promise<Oportunidade[]> {
-  const res = await fetch(`/api/crm/oportunidades${mine ? "?mine=true" : ""}`)
+type FiltroArquivado = "ativas" | "arquivadas" | "todas"
+
+async function fetchOportunidades(
+  mine: boolean,
+  arquivado: FiltroArquivado
+): Promise<Oportunidade[]> {
+  const params = new URLSearchParams()
+  if (mine) params.set("mine", "true")
+  if (arquivado === "arquivadas") params.set("arquivado", "true")
+  if (arquivado === "todas") params.set("arquivado", "todos")
+  const query = params.toString()
+  const res = await fetch(`/api/crm/oportunidades${query ? `?${query}` : ""}`)
   if (!res.ok) throw new Error("Falha ao carregar")
   return res.json()
 }
@@ -44,6 +57,7 @@ export default function OportunidadesPage() {
   const [modo, setModo] = useState<"cards" | "tabela" | "kanban">("kanban")
 
   const [visitasFilter, setVisitasFilter] = useState<"todas" | "minhas">("todas")
+  const [arquivadoFilter, setArquivadoFilter] = useState<FiltroArquivado>("ativas")
   const [deleteTarget, setDeleteTarget] = useState<Oportunidade | null>(null)
   const [deleteLoading, setDeleteLoading] = useState(false)
   const [deleteBlocked, setDeleteBlocked] = useState(false)
@@ -69,8 +83,8 @@ export default function OportunidadesPage() {
     isLoading,
     refetch,
   } = useQuery<Oportunidade[]>({
-    queryKey: ["crm-oportunidades", visitasFilter],
-    queryFn: () => fetchOportunidades(visitasFilter === "minhas"),
+    queryKey: ["crm-oportunidades", visitasFilter, arquivadoFilter],
+    queryFn: () => fetchOportunidades(visitasFilter === "minhas", arquivadoFilter),
     retry: 1,
   })
 
@@ -124,8 +138,14 @@ export default function OportunidadesPage() {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 shadow-sm">
+          <div
+            className="flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 shadow-sm"
+            role="group"
+            aria-label="Filtro de responsável"
+          >
             <button
+              type="button"
+              aria-pressed={visitasFilter === "todas"}
               onClick={() => setVisitasFilter("todas")}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 visitasFilter === "todas"
@@ -133,10 +153,12 @@ export default function OportunidadesPage() {
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
               }`}
             >
-              <Users size={14} />
+              <Users size={14} aria-hidden="true" />
               Todas
             </button>
             <button
+              type="button"
+              aria-pressed={visitasFilter === "minhas"}
               onClick={() => setVisitasFilter("minhas")}
               className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
                 visitasFilter === "minhas"
@@ -144,8 +166,53 @@ export default function OportunidadesPage() {
                   : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
               }`}
             >
-              <User size={14} />
+              <User size={14} aria-hidden="true" />
               Minhas
+            </button>
+          </div>
+          <div
+            className="flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 shadow-sm"
+            role="group"
+            aria-label="Filtro de arquivamento"
+          >
+            <button
+              type="button"
+              aria-pressed={arquivadoFilter === "ativas"}
+              onClick={() => setArquivadoFilter("ativas")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                arquivadoFilter === "ativas"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+              }`}
+            >
+              <Inbox size={14} />
+              Ativas
+            </button>
+            <button
+              type="button"
+              aria-pressed={arquivadoFilter === "arquivadas"}
+              onClick={() => setArquivadoFilter("arquivadas")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                arquivadoFilter === "arquivadas"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+              }`}
+            >
+              <Archive size={14} />
+              Arquivadas
+            </button>
+            <button
+              type="button"
+              aria-pressed={arquivadoFilter === "todas"}
+              onClick={() => setArquivadoFilter("todas")}
+              className={`flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-md transition-colors ${
+                arquivadoFilter === "todas"
+                  ? "bg-blue-600 text-white shadow-sm"
+                  : "text-slate-500 dark:text-slate-400 hover:text-slate-700 dark:hover:text-slate-300"
+              }`}
+            >
+              <ArchiveRestore size={14} />
+              Todas
             </button>
           </div>
           <div className="flex rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-900 p-0.5 shadow-sm">
@@ -264,16 +331,23 @@ export default function OportunidadesPage() {
                         {op.empresaNome || op.clienteNome || "—"}
                       </p>
                     </div>
-                    <span
-                      className="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium"
-                      style={{
-                        backgroundColor: hexToRgba(cor, 0.12),
-                        borderColor: hexToRgba(cor, 0.35),
-                        color: cor,
-                      }}
-                    >
-                      {labelDoStatus(op.status)}
-                    </span>
+                    <div className="flex shrink-0 flex-col items-end gap-1">
+                      <span
+                        className="inline-flex shrink-0 rounded-full border px-2 py-0.5 text-[10px] font-medium"
+                        style={{
+                          backgroundColor: hexToRgba(cor, 0.12),
+                          borderColor: hexToRgba(cor, 0.35),
+                          color: cor,
+                        }}
+                      >
+                        {labelDoStatus(op.status)}
+                      </span>
+                      {op.arquivado && (
+                        <span className="inline-flex shrink-0 rounded-full border border-slate-300 px-2 py-0.5 text-[10px] font-medium text-slate-500 dark:border-slate-600 dark:text-slate-400">
+                          Arquivada
+                        </span>
+                      )}
+                    </div>
                   </div>
 
                   <div className="mt-4 rounded-lg bg-slate-50 dark:bg-slate-800/70 px-3 py-2">
@@ -491,7 +565,11 @@ export default function OportunidadesPage() {
           </div>
         ) : (
           <FloatableKanban tipo="OPORTUNIDADE">
-            <OportunidadesKanban oportunidades={oportunidades || []} />
+            <OportunidadesKanban
+              oportunidades={oportunidades || []}
+              filtroArquivado={arquivadoFilter}
+              onAtualizar={() => refetch()}
+            />
           </FloatableKanban>
         ))}
 

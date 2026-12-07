@@ -7,6 +7,7 @@ import {
   numeric,
   timestamp,
   date,
+  boolean,
 } from "drizzle-orm/pg-core"
 import { usuarios } from "./usuarios"
 import { crmVisitantes } from "./crm-visitantes"
@@ -28,6 +29,10 @@ export const crmOportunidades = pgTable("crm_oportunidades", {
   dataFechamentoPrevista: date("data_fechamento_prevista"),
   probabilidade: integer("probabilidade").default(0),
   motivoPerda: text("motivo_perda"),
+  arquivado: boolean("arquivado").notNull().default(false),
+  arquivadoEm: timestamp("arquivado_em"),
+  arquivadoPor: integer("arquivado_por").references(() => usuarios.id, { onDelete: "set null" }),
+  arquivadoPorNome: varchar("arquivado_por_nome", { length: 255 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 })

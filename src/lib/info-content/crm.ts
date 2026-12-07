@@ -457,6 +457,10 @@ export const crmContent: Record<string, InfoContent> = {
       "Em Tabela, Cards e Kanban, cada oportunidade mostra se há pedido vinculado, o status do pedido (Aberto, Parcial, Faturado ou Cancelado) e o valor faturado; sem pedido, o card exibe 'Sem pedido vinculado'.",
       "O valor faturado soma os itens dos faturamentos ativos da oportunidade, exceto os cancelados, e é atualizado quando você usa 'Verificar faturados'.",
       "O filtro Todas/Minhas começa em Todas, mostrando as oportunidades de todos os responsáveis; Minhas continua disponível para restringir ao usuário logado.",
+      "O filtro Ativas/Arquivadas/Todas começa em Ativas e vale para Cards, Tabela e Kanban: Arquivadas mostra só os negócios encerrados que saíram da visão do dia a dia e Todas mostra os dois.",
+      "Arquivar é apenas uma tarja: o status continua Ganho ou Perdido e a data de fechamento não muda. O negócio arquivado continua somando nos relatórios, dashboards e indicadores.",
+      "Só é possível arquivar negócios Fechado Ganho ou Fechado Perdido fechados em meses anteriores; negócios fechados no mês atual nunca podem ser arquivados.",
+      "No Kanban, o card arquivado exibe a tarja 'Arquivada', não pode ser arrastado e oferece o botão 'Desarquivar' — desarquivar sempre é permitido.",
       "O botão 'Saúde da Prospecção' no cabeçalho abre o painel por cliente ou lead com as classificações AEC, BEC e Engajados.",
       "Use o Kanban para arrastar oportunidades entre estágios do pipeline.",
       "Ao receber um pedido ou faturamento — manual ou do ERP —, a oportunidade em Novo, Proposta ou Negociação é promovida automaticamente para Fechado Ganho, com probabilidade 100% e valor estimado pelo maior valor entre o atual e os documentos. A lead vai para Possível Cliente, sem virar cliente automaticamente.",
@@ -480,6 +484,10 @@ export const crmContent: Record<string, InfoContent> = {
       {
         name: "Status",
         desc: "Estágio no pipeline: Novo → Qualificação → Proposta → Negociação → Fechado",
+      },
+      {
+        name: "Arquivamento",
+        desc: "Filtro Ativas/Arquivadas/Todas; arquivar não altera o status nem a data do negócio",
       },
     ],
     examples: [
@@ -567,6 +575,11 @@ export const crmContent: Record<string, InfoContent> = {
       "Ao arrastar para FECHADO_PERDIDO, um modal solicitará o motivo da perda.",
       "Apenas usuários com permissão podem mover cards entre estágios.",
       "Cada card mostra o título, lead, valor e probabilidade da oportunidade.",
+      "O filtro Ativas/Arquivadas/Todas no cabeçalho começa em Ativas; Arquivadas mostra os negócios encerrados e Todas mostra os dois.",
+      "Cada card Fechado Ganho ou Fechado Perdido fechado em meses anteriores tem o botão 'Arquivar'. Negócios fechados no mês atual ficam com o botão desabilitado e nunca podem ser arquivados.",
+      "Em Arquivadas o card mostra a tarja 'Arquivada', o botão vira 'Desarquivar' e o card não pode ser arrastado. Desarquivar devolve o negócio para a visão ativa.",
+      "Nas colunas Ganho e Perdido, 'Arquivar todos' aparece quando há negócios arquiváveis: ele arquiva apenas os fechados em meses anteriores e pede confirmação.",
+      "Arquivar não altera o status nem a data de fechamento: é só uma tarja, e o negócio continua nos relatórios e indicadores.",
       "Clique no card para ver detalhes completos.",
     ],
     fields: [
@@ -575,6 +588,10 @@ export const crmContent: Record<string, InfoContent> = {
         desc: "Estágios do pipeline definidos no cadastro de Status (Novo → Qualificação → Proposta → Negociação → Ganho/Perdido)",
       },
       { name: "Card", desc: "Cada card = uma oportunidade com valor e probabilidade" },
+      {
+        name: "Arquivar todos",
+        desc: "Nas colunas Ganho/Perdido, arquiva de uma vez os negócios fechados em meses anteriores",
+      },
       {
         name: "Drag & Drop",
         desc: "Arraste para mover entre estágios — a timeline registra automaticamente",

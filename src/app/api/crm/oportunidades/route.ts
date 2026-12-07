@@ -28,9 +28,12 @@ export async function GET(req: NextRequest) {
     const empresaId = searchParams.get("empresaId")
     const clienteId = searchParams.get("clienteId")
     const mine = searchParams.get("mine")
+    const arquivado = searchParams.get("arquivado")
 
     let conditions = []
     if (status) conditions.push(eq(crmOportunidades.status, status))
+    if (arquivado === "true") conditions.push(eq(crmOportunidades.arquivado, true))
+    else if (arquivado !== "todos") conditions.push(eq(crmOportunidades.arquivado, false))
     if (empresaId) conditions.push(eq(crmOportunidades.empresaId, parseInt(empresaId)))
     if (clienteId) {
       // Negocio do cliente: o que foi lancado direto no cliente + o que veio
@@ -105,6 +108,9 @@ export async function GET(req: NextRequest) {
         dataFechamentoPrevista: crmOportunidades.dataFechamentoPrevista,
         probabilidade: crmOportunidades.probabilidade,
         motivoPerda: crmOportunidades.motivoPerda,
+        arquivado: crmOportunidades.arquivado,
+        arquivadoEm: crmOportunidades.arquivadoEm,
+        arquivadoPorNome: crmOportunidades.arquivadoPorNome,
         createdAt: crmOportunidades.createdAt,
         updatedAt: crmOportunidades.updatedAt,
       })

@@ -19,6 +19,9 @@ export type Oportunidade = {
   dataFechamentoPrevista: string | null
   probabilidade: number | null
   motivoPerda: string | null
+  arquivado?: boolean
+  arquivadoEm?: string | null
+  arquivadoPorNome?: string | null
   createdAt: string | Date
   updatedAt: string | Date
 }

@@ -1331,4 +1331,34 @@ describe("crmDashboardInfo", () => {
     const oportunidades = getInfoContent("/comercial/crm/oportunidades")
     expect((oportunidades?.rules ?? []).join("\n")).toMatch(/começa em Todas/i)
   })
+
+  it("a lista e o Kanban de oportunidades explicam o arquivamento dos negócios fechados", () => {
+    const lista = getInfoContent("/comercial/crm/oportunidades")
+    const kanban = getInfoContent("/comercial/crm/oportunidades/kanban")
+
+    expect(lista).not.toBeNull()
+    expect(kanban).not.toBeNull()
+
+    const textoLista = [
+      lista?.description ?? "",
+      ...(lista?.rules ?? []),
+      ...(lista?.fields ?? []).map((campo) => `${campo.name}: ${campo.desc}`),
+    ].join("\n")
+    expect(textoLista).toMatch(/Ativas\/Arquivadas\/Todas/)
+    expect(textoLista).toMatch(/não muda o status|não altera o status/i)
+    expect(textoLista).toMatch(/meses anteriores/i)
+    expect(textoLista).toMatch(/relatórios, dashboards e indicadores/i)
+    expect(textoLista).toMatch(/Desarquivar/)
+
+    const textoKanban = [
+      kanban?.description ?? "",
+      ...(kanban?.rules ?? []),
+      ...(kanban?.fields ?? []).map((campo) => `${campo.name}: ${campo.desc}`),
+    ].join("\n")
+    expect(textoKanban).toMatch(/Ativas\/Arquivadas\/Todas/)
+    expect(textoKanban).toMatch(/Arquivar todos/)
+    expect(textoKanban).toMatch(/meses anteriores/i)
+    expect(textoKanban).toMatch(/não pode ser arrastado/i)
+    expect(textoKanban).toMatch(/Desarquivar/)
+  })
 })

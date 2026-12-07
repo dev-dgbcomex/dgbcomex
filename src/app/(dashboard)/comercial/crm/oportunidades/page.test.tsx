@@ -79,7 +79,16 @@ describe("OportunidadesPage filtro de responsável", () => {
     renderPage(<OportunidadesPage />)
 
     expect(await screen.findByText("Venda de malha 100% algodão")).toBeInTheDocument()
-    expect(screen.getByRole("button", { name: "Todas" })).toHaveClass("bg-blue-600")
+    expect(
+      within(screen.getByRole("group", { name: "Filtro de responsável" })).getByRole("button", {
+        name: "Todas",
+      })
+    ).toHaveClass("bg-blue-600")
+    expect(
+      within(screen.getByRole("group", { name: "Filtro de arquivamento" })).getByRole("button", {
+        name: "Ativas",
+      })
+    ).toHaveClass("bg-blue-600")
     expect(screen.getByRole("link", { name: "Saúde da Prospecção" })).toHaveAttribute(
       "href",
       "/comercial/crm/saude-prospeccao"

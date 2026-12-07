@@ -115,6 +115,25 @@ DO $$ BEGIN
 EXCEPTION WHEN duplicate_column THEN NULL; WHEN undefined_table THEN NULL;
 END $$;
 CREATE INDEX IF NOT EXISTS idx_crm_leads_arquivado ON crm_leads (arquivado);
+
+-- crm_oportunidades: arquivamento de negócios fechados (não muda o status)
+DO $$ BEGIN
+  ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS arquivado boolean NOT NULL DEFAULT false;
+EXCEPTION WHEN duplicate_column THEN NULL; WHEN undefined_table THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS arquivado_em timestamp;
+EXCEPTION WHEN duplicate_column THEN NULL; WHEN undefined_table THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS arquivado_por integer REFERENCES usuarios(id) ON DELETE SET NULL;
+EXCEPTION WHEN duplicate_column THEN NULL; WHEN undefined_table THEN NULL;
+END $$;
+DO $$ BEGIN
+  ALTER TABLE crm_oportunidades ADD COLUMN IF NOT EXISTS arquivado_por_nome varchar(255);
+EXCEPTION WHEN duplicate_column THEN NULL; WHEN undefined_table THEN NULL;
+END $$;
+CREATE INDEX IF NOT EXISTS idx_crm_oportunidades_arquivado ON crm_oportunidades (arquivado);
 INSERT INTO status (nome, rotulo, tipo, cor, ordem, ativo, exibir_kanban)
 VALUES ('POSSIVEL_CLIENTE', 'Possível Cliente', 'LEAD', '#8b5cf6', 3, true, true)
 ON CONFLICT (nome, tipo) DO NOTHING;
