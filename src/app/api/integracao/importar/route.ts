@@ -142,7 +142,7 @@ export async function POST(req: NextRequest) {
           row.ativo = true
         }
         row.importadoErp = true
-        row.importadoErpEm = new Date().toISOString()
+        row.importadoErpEm = new Date()
         row.importadoErpOrigem = String(integracaoId)
       }
       return row
