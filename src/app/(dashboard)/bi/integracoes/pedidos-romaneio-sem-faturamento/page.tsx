@@ -74,7 +74,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
         por_pagina: String(ITENS_POR_PAGINA),
       })
       const res = await fetch(
-        `/api/integracao/${integracao.id}/detalhe/pedidos-romaneio-sem-faturamento?${qs}`
+        `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe?${qs}`
       )
       if (!res.ok) throw new Error("Erro ao carregar pedidos")
       return res.json()
