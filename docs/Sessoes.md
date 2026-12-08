@@ -908,6 +908,21 @@
 - **Arquivos Envolvidos:** `src/app/(dashboard)/bi/integracoes/custos-administrativos/page.tsx`, `src/app/(dashboard)/bi/integracoes/custos-administrativos/page.test.tsx`, `src/lib/info-content/bi.ts`, `src/lib/info-content/info-content.test.ts`, `docs/Sessoes.md`.
 - **Testes:** foco 2 arquivos / 75 testes verdes; `npm run test` → 509 arquivos / 3012 testes passados; `tsc --noEmit` limpo; `npm run lint` apenas warnings pré-existentes; `npm run build` OK com `NODE_OPTIONS=--max-old-space-size=6144`.
 
+### Sessão 59 — Importar clientes via API: carteira inteira com último faturamento
+
+- **Data:** 2026-12-08
+- **Commit:** `fix(clientes): importa carteira inteira com data, valor e produtos do ultimo faturamento`
+- **Tarefa:** o modal "Importar via API" de `/comercial/clientes` listava no máximo 50 clientes, não mostrava a data nem o valor do último faturamento e, quando mostrava produtos, repetia cada produto em três linhas (`produto`, `100% POLIESTER`, cor). Pedido: uma linha por cliente com Nome, CNPJ, Últ. Faturamento, Valor e Produtos (últ. fat.).
+- **Resultado:**
+  - **Causa raiz do 500** (api-microdata): o endpoint `/crm/clientes` usava `total` em `_paginacao()` sem nunca definir a variável (`NameError`).
+  - O vínculo com o faturamento passou a ser pelo **CNPJ** (`Fat_Pedido.Cliente = Clientes_Principal.CGC_Cliente`) — antes casava pelo código interno.
+  - Query única: clientes + `ROW_NUMBER()` para a última nota de saída (`Flag_Emitido='1'`, `Ent_Sai='S'`, `Nr_Nota<>''`) + itens com `Cod_Produto` preenchido; `GROUP BY` devolve uma linha por (cliente, produto) e o Python agrega em `codigo-descricao, codigo-descricao`.
+  - `TOP 50000` removido (truncava a carteira em ordem alfabética). Resultado validado no ERP: **1.394 clientes, 1.156 com faturamento, ~1.700 linhas, payload ~800 KB**.
+  - Novo campo `valor_total_faturamento` (`Fat_Pedido.Vr_Nota`). Itens de composição e cor (64.389 linhas com `Cod_Produto` vazio) ficam fora da lista.
+  - Modal: colunas fixas **Nome, CNPJ, Últ. Faturamento, Valor Últ. Fat., Produtos (últ. fat.)** (id e código ocultos), data em `dd/mm/aaaa`, valor em `R$`, filtros `+3/+6/+12/+24 MESES` e `Limpar`.
+- **Arquivos Envolvidos:** `src/components/integracao/ImportarApiModal.tsx`, `src/components/integracao/ImportarApiModal.test.tsx`, `src/lib/info-content/comercial.ts`, `src/lib/info-content/info-content.test.ts`, `docs/Sessoes.md`. Na api-microdata: `app/src/api/routers/clientes.py`, `app/tests/test_clientes.py`, `docs/crm-clientes-importacao.md`, `AGENTS.md`, `README.md`.
+- **Testes:** foco `ImportarApiModal` 9 testes verdes e `info-content` 68 verdes; `npm run test` → 514 arquivos / 3060 testes passados; pytest do endpoint na api-microdata 5 testes verdes.
+
 ---
 
 ## Estrutura de Comandos

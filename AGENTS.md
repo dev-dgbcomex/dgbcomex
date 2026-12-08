@@ -338,6 +338,16 @@ O router reusa `JWT_SECRET` (já no `.env` da api-microdata) como token de autor
 
 ---
 
+# Importação de clientes do ERP (api-microdata)
+
+- O modal **"Importar via API"** de `/comercial/clientes` consome `GET /crm/clientes` da api-microdata (proxy em `/api/admin/integracoes/[id]/testar`).
+- **Contrato**: `por_pagina=0` (padrão) devolve a **carteira inteira**; o retorno tem **1 item por cliente** e os produtos do último faturamento agregados em `produtos_ultimo_faturamento` (`codigo-descricao, codigo-descricao`), mais `ultimo_faturamento` e `valor_total_faturamento`.
+- **No modal**: colunas fixas Nome, CNPJ, Últ. Faturamento, Valor Últ. Fat., Produtos (últ. fat.); `id`/`codigo_cliente` ocultos; data `dd/mm/aaaa`, valor em `R$`; filtros de inatividade `+3/+6/+12/+24 MESES` e `Limpar` (cliente sem faturamento nunca é escondido).
+- **Nunca** "resolver" produto repetido no frontend: as linhas de composição (`100% POLIESTER`) e de cor (`VJA`) existem em `Fat_Itens_Pedido` com `Cod_Produto` vazio e são descartadas no SQL.
+- Referência técnica completa (tabelas, colunas, junções, armadilhas e como validar SQL no Python): `M:\dev\api-microdata\docs\crm-clientes-importacao.md` e `M:\dev\api-microdata\AGENTS.md`.
+
+---
+
 # Commits — sempre
 
 **Ao concluir qualquer entrega, commitar e dar push — sem precisar perguntar.** Vale para os dois repos:

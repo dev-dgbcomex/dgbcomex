@@ -166,4 +166,137 @@ describe("ImportarApiModal", () => {
     // descarta o que não tem o campo.
     expect(screen.getByRole("button", { name: /^Importar/ })).toBeDisabled()
   })
+
+  describe("importação de clientes (api-microdata)", () => {
+    const INTEGRACAO_CLIENTES = {
+      id: 9,
+      nome: "Clientes",
+      baseUrl: "http://erp/crm/clientes",
+      telas: ["comercial-clientes"],
+      ativo: true,
+      mapping: {},
+    }
+
+    function mesesAtras(meses: number): string {
+      const d = new Date()
+      d.setMonth(d.getMonth() - meses)
+      const iso = d.toISOString().slice(0, 10)
+      return `${iso} 00:00:00`
+    }
+
+    const CLIENTES = [
+      {
+        id: "00.007.940/0001-02",
+        codigo_cliente: "00.007.940/0001-02",
+        nome: "TALENTU S MOVEIS LTDA",
+        cnpj: "00.007.940/0001-02",
+        ultimo_faturamento: "2025-01-23 00:00:00",
+        valor_total_faturamento: 7349.19,
+        produtos_ultimo_faturamento: "000019-VELUDO JAGUAR, 000015-VELUDINHO",
+      },
+      {
+        id: "11.111.111/0001-11",
+        codigo_cliente: "11.111.111/0001-11",
+        nome: "CLIENTE RECENTE",
+        cnpj: "11.111.111/0001-11",
+        ultimo_faturamento: mesesAtras(1),
+        valor_total_faturamento: 100,
+        produtos_ultimo_faturamento: "000014-VELUDO CONFORT",
+      },
+      {
+        id: "22.222.222/0001-22",
+        codigo_cliente: "22.222.222/0001-22",
+        nome: "CLIENTE INATIVO 4M",
+        cnpj: "22.222.222/0001-22",
+        ultimo_faturamento: mesesAtras(4),
+        valor_total_faturamento: 200,
+        produtos_ultimo_faturamento: "000015-VELUDINHO",
+      },
+      {
+        id: "33.333.333/0001-33",
+        codigo_cliente: "33.333.333/0001-33",
+        nome: "CLIENTE INATIVO 30M",
+        cnpj: "33.333.333/0001-33",
+        ultimo_faturamento: mesesAtras(30),
+        valor_total_faturamento: 300,
+        produtos_ultimo_faturamento: "000010-VELUDO ANIMALE",
+      },
+      {
+        id: "44.444.444/0001-44",
+        codigo_cliente: "44.444.444/0001-44",
+        nome: "CLIENTE SEM FATURAMENTO",
+        cnpj: "44.444.444/0001-44",
+        ultimo_faturamento: null,
+        valor_total_faturamento: null,
+        produtos_ultimo_faturamento: null,
+      },
+    ]
+
+    function mockClientes() {
+      return createFetchMock(({ url }) => {
+        if (url.startsWith("/api/integracao/listar")) {
+          return { json: [INTEGRACAO_CLIENTES] }
+        }
+        if (url.includes("/testar")) {
+          return {
+            json: { success: true, status: 200, responseBody: { itens: CLIENTES } },
+          }
+        }
+        return { status: 404, json: { error: `Rota não mockada: ${url}` } }
+      })
+    }
+
+    async function abrirModal() {
+      const mock = mockClientes()
+      vi.stubGlobal("fetch", mock.fn)
+      const view = renderPage(
+        <ImportarApiModal
+          tela="comercial-clientes"
+          existingRecords={[]}
+          integracaoInicial={9}
+          onClose={() => {}}
+        />
+      )
+      fireEvent.click(await screen.findByRole("button", { name: "Executar" }))
+      await screen.findByText("TALENTU S MOVEIS LTDA")
+      return view
+    }
+
+    it("mostra Nome, CNPJ, Últ. Faturamento, Valor e Produtos como primeiras colunas", async () => {
+      await abrirModal()
+
+      const cabecalhos = screen.getAllByRole("columnheader").map((th) => th.textContent)
+      expect(cabecalhos.slice(1, 6)).toEqual([
+        "Nome",
+        "CNPJ",
+        "Últ. Faturamento",
+        "Valor Últ. Fat.",
+        "Produtos (últ. fat.)",
+      ])
+      expect(cabecalhos).not.toContain("id")
+      expect(cabecalhos).not.toContain("codigo_cliente")
+    })
+
+    it("formata a data como dd/mm/aaaa e o valor como moeda", async () => {
+      await abrirModal()
+
+      expect(screen.getByText("23/01/2025")).toBeInTheDocument()
+      expect(screen.getByText(/R\$\s?7\.349,19/)).toBeInTheDocument()
+      expect(screen.getByText("000019-VELUDO JAGUAR, 000015-VELUDINHO")).toBeInTheDocument()
+    })
+
+    it("filtra por inatividade mantendo clientes sem faturamento", async () => {
+      await abrirModal()
+
+      fireEvent.click(screen.getByRole("button", { name: "+3 MESES" }))
+
+      expect(screen.getByText("CLIENTE INATIVO 4M")).toBeInTheDocument()
+      expect(screen.getByText("CLIENTE SEM FATURAMENTO")).toBeInTheDocument()
+      expect(screen.queryByText("CLIENTE RECENTE")).not.toBeInTheDocument()
+      expect(screen.queryByText("CLIENTE INATIVO 30M")).not.toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole("button", { name: "Limpar" }))
+      expect(screen.getByText("CLIENTE RECENTE")).toBeInTheDocument()
+    })
+  })
 })

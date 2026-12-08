@@ -55,11 +55,27 @@ export const comercialContent: Record<string, InfoContent> = {
       "O botão 'Saúde da Prospecção' no cabeçalho abre o painel por cliente ou lead com as classificações AEC, BEC e Engajados.",
       "Clientes ativos podem ser vinculados a solicitações.",
       "A desativação de um cliente não remove solicitações existentes.",
+      "O botão 'Importar via API' carrega a carteira inteira do ERP pela api-microdata (o endpoint /crm/clientes devolve todos os clientes, sem limite de página), marca com 'Duplicado' o que já existe no cadastro e só importa o que você selecionar.",
+      "Na tabela do importador, as primeiras colunas são Nome, CNPJ, Últ. Faturamento, Valor Últ. Fat. e Produtos (últ. fat.); as colunas técnicas id e código do cliente ficam ocultas.",
+      "Últ. Faturamento é a data da última nota de saída emitida e Valor Últ. Fat. é o total dessa nota (Vr_Nota), ambos vindos do ERP. Produtos (últ. fat.) lista, na mesma célula, os produtos dessa última nota no formato código-descrição — as linhas de composição e de cor não entram na lista.",
+      "Os botões de inatividade do importador filtram pela data do último faturamento: '+3 MESES' (3 a 6 meses), '+6 MESES' (6 a 12), '+12 MESES' (12 a 24), '+24 MESES' (mais de 24) e 'Limpar' volta à lista completa. Cliente sem faturamento nunca é escondido pelo filtro.",
     ],
     fields: [
       { name: "Nome", desc: "Nome fantasia ou razão social" },
       { name: "CNPJ", desc: "Cadastro Nacional de Pessoa Jurídica (formato XX.XXX.XXX/XXXX-XX)" },
       { name: "Contato", desc: "Nome e telefone do contato comercial" },
+      {
+        name: "Últ. Faturamento",
+        desc: "Data da última nota de saída emitida para o cliente no ERP (dd/mm/aaaa)",
+      },
+      {
+        name: "Valor Últ. Fat.",
+        desc: "Valor total (Vr_Nota) da última nota de saída emitida",
+      },
+      {
+        name: "Produtos (últ. fat.)",
+        desc: "Produtos da última nota no formato código-descrição, separados por vírgula",
+      },
     ],
   },
   "/comercial/clientes/[id]": {

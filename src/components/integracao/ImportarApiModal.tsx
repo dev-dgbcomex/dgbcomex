@@ -280,10 +280,42 @@ export default function ImportarApiModal({
     "nome",
     "cnpj",
     "ultimo_faturamento",
+    "valor_total_faturamento",
     "produtos_ultimo_faturamento",
   ]
+  // Rotulos amigaveis das colunas priorizadas
+  const ROTULOS_COLUNAS: Record<string, string> = {
+    nome: "Nome",
+    razao_social: "Razão Social",
+    cnpj: "CNPJ",
+    cnpj_cpf: "CNPJ/CPF",
+    ultimo_faturamento: "Últ. Faturamento",
+    valor_total_faturamento: "Valor Últ. Fat.",
+    produtos_ultimo_faturamento: "Produtos (últ. fat.)",
+  }
   // Colunas que nunca devem aparecer na tabela do modal
   const COLUNAS_OCULTAS = new Set(["id", "codigo_cliente"])
+
+  // Formata data (ISO/SQL) como dd/mm/aaaa e valores como moeda BRL
+  function formatarCelula(col: string, valor: any): string {
+    if (valor == null || valor === "") return ""
+    if (col === "ultimo_faturamento") {
+      const d = new Date(String(valor))
+      if (!isNaN(d.getTime())) {
+        return d.toLocaleDateString("pt-BR", { timeZone: "UTC" })
+      }
+      return String(valor)
+    }
+    if (col === "valor_total_faturamento") {
+      const n = typeof valor === "number" ? valor : Number(String(valor).replace(",", "."))
+      if (!isNaN(n)) {
+        return n.toLocaleString("pt-BR", { style: "currency", currency: "BRL" })
+      }
+      return String(valor)
+    }
+    if (typeof valor === "object") return JSON.stringify(valor)
+    return String(valor)
+  }
 
   function calcularColumns() {
     if (items.length === 0) return []
@@ -570,9 +602,9 @@ export default function ImportarApiModal({
                             {columns.slice(0, 8).map((col: any) => (
                               <th
                                 key={col}
-                                className="p-2 text-left text-xs font-medium text-slate-500 uppercase whitespace-nowrap"
+                                className="p-2 text-left text-xs font-medium text-slate-500 whitespace-nowrap"
                               >
-                                {col}
+                                {ROTULOS_COLUNAS[col] ?? col}
                               </th>
                             ))}
                           </tr>
@@ -607,11 +639,10 @@ export default function ImportarApiModal({
                                 {columns.slice(0, 8).map((col: any) => (
                                   <td
                                     key={col}
+                                    title={formatarCelula(col, item[col])}
                                     className="p-2 text-xs text-slate-700 dark:text-slate-300 whitespace-nowrap overflow-hidden text-ellipsis max-w-[200px]"
                                   >
-                                    {typeof item[col] === "object"
-                                      ? JSON.stringify(item[col])
-                                      : String(item[col] ?? "")}
+                                    {formatarCelula(col, item[col])}
                                   </td>
                                 ))}
                               </tr>
