@@ -522,14 +522,14 @@ export const BI_KPI_METADADOS: Record<string, IntegracaoKpiMeta> = {
     resumo: [
       {
         rotulo: "Valor total dos pedidos",
-        caminho: ["valor_total_pedidos"],
+        caminho: ["resumo", "valor_total_pedidos"],
         formato: "brl",
         destaque: true,
       },
-      { rotulo: "Metragem total", caminho: ["metragem_total"], formato: "qtde" },
-      { rotulo: "Quantidade de pedidos", caminho: ["qtde_pedidos"], formato: "qtde" },
-      { rotulo: "Rolos romaneados", caminho: ["qtde_rolos_romaneados"], formato: "qtde" },
-      { rotulo: "% do faturamento atual", caminho: ["percentual_faturamento_atual"], formato: "pct" },
+      { rotulo: "Metragem total", caminho: ["resumo", "metragem_total"], formato: "qtde" },
+      { rotulo: "Quantidade de pedidos", caminho: ["resumo", "qtde_pedidos"], formato: "qtde" },
+      { rotulo: "Rolos romaneados", caminho: ["resumo", "qtde_rolos_romaneados"], formato: "qtde" },
+      { rotulo: "% do faturamento atual", caminho: ["resumo", "percentual_faturamento_atual"], formato: "pct" },
     ],
     campos: {
       valor_total_pedidos: {
