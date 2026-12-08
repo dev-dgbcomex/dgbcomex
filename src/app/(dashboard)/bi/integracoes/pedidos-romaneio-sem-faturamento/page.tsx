@@ -107,7 +107,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   if (!integracao) {
     return (
       <div className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300">
-        Integração "Pedidos Separados Aguardando Faturamento" não encontrada.
+        Integração &quot;Pedidos Separados Aguardando Faturamento&quot; não encontrada.
       </div>
     )
   }
