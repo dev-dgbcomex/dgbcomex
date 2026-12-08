@@ -294,7 +294,13 @@ export default function ImportarApiModal({
     produtos_ultimo_faturamento: "Produtos (últ. fat.)",
   }
   // Colunas que nunca devem aparecer na tabela do modal
-  const COLUNAS_OCULTAS = new Set(["id", "codigo_cliente"])
+  const COLUNAS_OCULTAS = new Set([
+    "id",
+    "codigo_cliente",
+    // repetem nome/cnpj; ficam só no payload (o campo alimenta razaoSocial na importação)
+    "razao_social",
+    "cnpj_cpf",
+  ])
 
   // Formata data (ISO/SQL) como dd/mm/aaaa e valores como moeda BRL
   function formatarCelula(col: string, valor: any): string {

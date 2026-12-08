@@ -709,7 +709,7 @@ export default function ClientesPage() {
         <ImportarApiModal
           tela="clientes"
           existingRecords={clientesTodos.length > 0 ? clientesTodos : clientes}
-          existingKey="idIntegracao"
+          existingKey="cnpj"
           onImportado={() => {
             setClientesTodos([])
             window.location.reload()

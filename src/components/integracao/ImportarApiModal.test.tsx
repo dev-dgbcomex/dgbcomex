@@ -172,7 +172,7 @@ describe("ImportarApiModal", () => {
       id: 9,
       nome: "Clientes",
       baseUrl: "http://erp/crm/clientes",
-      telas: ["comercial-clientes"],
+      telas: ["clientes"],
       ativo: true,
       mapping: {},
     }
@@ -189,7 +189,9 @@ describe("ImportarApiModal", () => {
         id: "00.007.940/0001-02",
         codigo_cliente: "00.007.940/0001-02",
         nome: "TALENTU S MOVEIS LTDA",
+        razao_social: "TALENTU S MOVEIS LTDA",
         cnpj: "00.007.940/0001-02",
+        cnpj_cpf: "00.007.940/0001-02",
         ultimo_faturamento: "2025-01-23 00:00:00",
         valor_total_faturamento: 7349.19,
         produtos_ultimo_faturamento: "000019-VELUDO JAGUAR, 000015-VELUDINHO",
@@ -246,13 +248,14 @@ describe("ImportarApiModal", () => {
       })
     }
 
-    async function abrirModal() {
+    async function abrirModal(existingRecords: Record<string, unknown>[] = []) {
       const mock = mockClientes()
       vi.stubGlobal("fetch", mock.fn)
       const view = renderPage(
         <ImportarApiModal
-          tela="comercial-clientes"
-          existingRecords={[]}
+          tela="clientes"
+          existingRecords={existingRecords as never}
+          existingKey="cnpj"
           integracaoInicial={9}
           onClose={() => {}}
         />
@@ -275,6 +278,9 @@ describe("ImportarApiModal", () => {
       ])
       expect(cabecalhos).not.toContain("id")
       expect(cabecalhos).not.toContain("codigo_cliente")
+      // razão social/CNPJ duplicados não entram, para sobrar espaço para contato e endereço
+      expect(cabecalhos).not.toContain("razao_social")
+      expect(cabecalhos).not.toContain("cnpj_cpf")
     })
 
     it("formata a data como dd/mm/aaaa e o valor como moeda", async () => {
@@ -297,6 +303,21 @@ describe("ImportarApiModal", () => {
 
       fireEvent.click(screen.getByRole("button", { name: "Limpar" }))
       expect(screen.getByText("CLIENTE RECENTE")).toBeInTheDocument()
+    })
+
+    it("marca como duplicado o cliente que já existe pelo CNPJ", async () => {
+      await abrirModal([
+        { id: 1, nome: "TALENTU S MOVEIS LTDA", cnpj: "00.007.940/0001-02" },
+      ])
+
+      const linhaTalendu = screen.getByText("TALENTU S MOVEIS LTDA").closest("tr")!
+      const checkbox = linhaTalendu.querySelector("input[type=checkbox]") as HTMLInputElement
+      expect(checkbox).toBeDisabled()
+      expect(checkbox.title).toBe("Duplicado")
+
+      const linhaRecente = screen.getByText("CLIENTE RECENTE").closest("tr")!
+      const checkboxRecente = linhaRecente.querySelector("input[type=checkbox]") as HTMLInputElement
+      expect(checkboxRecente).not.toBeDisabled()
     })
   })
 })
