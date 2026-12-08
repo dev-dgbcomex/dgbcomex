@@ -15,9 +15,13 @@ export type Cliente = {
   endereco: string | null
   cidade: string | null
   uf: string | null
+  inscricaoEstadual: string | null
   status: string
   ativo: boolean | null
   idIntegracao: string | null
+  importadoErp: boolean | null
+  importadoErpEm: string | Date | null
+  importadoErpOrigem: string | null
   createdAt: string | Date
   updatedAt: string | Date
   totalOportunidades?: number

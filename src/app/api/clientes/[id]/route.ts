@@ -52,6 +52,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
       endereco,
       cidade,
       uf,
+      inscricaoEstadual,
       status,
       idIntegracao,
     } = body
@@ -107,6 +108,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
         endereco: endereco?.trim() || null,
         cidade: cidade?.trim() || null,
         uf: uf?.trim() || null,
+        inscricaoEstadual: inscricaoEstadual?.trim() || null,
         status: status?.trim() || "ATIVO",
         idIntegracao: idIntegracao || null,
         updatedAt: new Date(),

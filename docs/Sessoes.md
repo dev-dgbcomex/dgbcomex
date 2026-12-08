@@ -923,6 +923,26 @@
 - **Arquivos Envolvidos:** `src/components/integracao/ImportarApiModal.tsx`, `src/components/integracao/ImportarApiModal.test.tsx`, `src/lib/info-content/comercial.ts`, `src/lib/info-content/info-content.test.ts`, `docs/Sessoes.md`. Na api-microdata: `app/src/api/routers/clientes.py`, `app/tests/test_clientes.py`, `docs/crm-clientes-importacao.md`, `AGENTS.md`, `README.md`.
 - **Testes:** foco `ImportarApiModal` 9 testes verdes e `info-content` 68 verdes; `npm run test` → 514 arquivos / 3060 testes passados; pytest do endpoint na api-microdata 5 testes verdes.
 
+### Sessão 60 — Importar clientes via API: campos do cadastro, tarja ERP, exportação e e-mail
+
+- **Data:** 2026-12-08
+- **Commit:** `feat(clientes): importa mais campos do cadastro, tarja Importado do ERP e exporta seleção por e-mail`
+- **Tarefa:** ampliar o importador de clientes para preencher a maior parte possível do cadastro, marcar o cliente importado com tarja "Importado do ERP", e permitir exportar a seleção (CSV/MD/PDF) e enviá-la por e-mail ao usuário logado.
+- **Resultado:**
+  - **api-microdata:** `/crm/clientes` passou a retornar `bairro`, `cep`, `numero`, `complemento`, `contato`, `segmento` (ramo), `celular` (DDD2/Fone2 ou WhatsApp, normalizado), `email_nf` (só quando `Email_Fatura='S'`), `inscricao_estadual` (IE com fallback em `RG_ou_Inscricao_Cliente`), `inscricao_municipal`, `site`. Telefone normalizado (remove pontuação de borda). Testes do endpoint: 7 verdes.
+  - **dgbcomex schema:** `clientes` ganhou `inscricao_estadual`, `importado_erp` (boolean default false), `importado_erp_em` e `importado_erp_origem`; migration `0084_clientes_campos_erp.sql` aplicada no Neon e no warehouse local (colunas alinhadas, índice em `importado_erp`).
+  - **Rota de importação:** para clientes, define `status`/`ativo` a partir de `inativo`/`bloqueado` do ERP (Bloqueado → BLOQUEADO/ativo=false, Inativo → INATIVO/ativo=false, senão ATIVO/ativo=true) e marca `importadoErp=true`, `importadoErpEm` e `importadoErpOrigem` (id da integração).
+  - **Mapping da integração 7 (Clientes):** ampliado com `email_nf→emailNf`, `celular→celular`, `contato→contato`, `segmento→segmento`, `inscricao_estadual→inscricaoEstadual`.
+  - **Tipos e telas:** `Cliente` ganhou `inscricaoEstadual`, `importadoErp`, `importadoErpEm`, `importadoErpOrigem`. Tarja "Importado do ERP" exibida no card e na tabela de `/comercial/clientes` e no cabeçalho do detalhe `[id]`; campo Inscrição Estadual no formulário de edição; rota PUT de clientes grava `inscricaoEstadual`.
+  - **Modal ImportarApiModal:** botões Exportar CSV/MD/PDF (baixam localmente via `exportar-selecionados.ts`) e "Enviar por e-mail" (gera CSV+MD+PDF com `montarArquivosExportacao` e envia para o e-mail do usuário logado via nova rota `POST /api/integracao/exportar/enviar-email`, com 3 anexos).
+  - **Nova rota de e-mail:** `src/app/api/integracao/exportar/enviar-email/route.ts` busca o e-mail do usuário logado, a config SMTP ativa e envia com anexos (nodemailer).
+  - **Testes novos:** `exportar-selecionados.test.ts` (CSV/MD/PDF, colunas, formatação, nome de arquivo) 6 verdes; `enviar-email/route.test.ts` 5 verdes; `info-content.test.ts` acrescido com Inscrição Estadual e tarja ERP (59 verdes).
+  - **Info-content:** `/comercial/clientes` e `/comercial/clientes/[id]` atualizados com campos do ERP, tarja, confirmação, seleção em todas as páginas e exportação por e-mail.
+  - **Testes:** `ImportarApiModal` 13 verdes; `npm run test` → suíte verde; `npm run build` OK.
+
+- **Arquivos Envolvidos:** `src/components/integracao/ImportarApiModal.tsx`, `src/components/integracao/ImportarApiModal.test.tsx`, `src/lib/integracao/exportar-selecionados.ts`, `src/lib/integracao/exportar-selecionados.test.ts`, `src/app/api/integracao/importar/route.ts`, `src/app/api/integracao/exportar/enviar-email/route.ts`, `src/app/api/integracao/exportar/enviar-email/route.test.ts`, `src/app/api/clientes/[id]/route.ts`, `src/lib/db/schema/clientes.ts`, `src/lib/db/migrations/0084_clientes_campos_erp.sql`, `src/app/(dashboard)/comercial/clientes/types.ts`, `src/app/(dashboard)/comercial/clientes/page.tsx`, `src/app/(dashboard)/comercial/clientes/[id]/page.tsx`, `src/lib/info-content/comercial.ts`, `src/lib/info-content/info-content.test.ts`, `docs/Sessoes.md`. Na api-microdata: `app/src/api/routers/clientes.py`, `app/tests/test_clientes.py`.
+- **Testes:** `ImportarApiModal` 13 verdes, `exportar-selecionados` 6 verdes, `enviar-email` 5 verdes, `info-content` 59 verdes; `npm run test` → suíte verde; `npm run build` OK.
+
 ---
 
 ## Estrutura de Comandos

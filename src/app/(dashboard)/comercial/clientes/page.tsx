@@ -40,6 +40,9 @@ import { MetricasModal, type TipoMetrica } from "@/components/crm/leads/metricas
 import { useStatuses, hexToRgba, statusAtivos } from "@/hooks/use-statuses"
 import type { Cliente, SolicitacaoResumo, AmostraResumo } from "./types"
 
+const TARJA_ERP =
+  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800/50 uppercase tracking-tighter"
+
 const AMOSTRA_STATUS_BADGE: Record<string, string> = {
   PENDENTE: "bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-300",
   APROVADO: "bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-300",
@@ -345,6 +348,11 @@ export default function ClientesPage() {
                   <span className="text-xs font-mono text-slate-500 bg-slate-100 dark:bg-slate-800 px-2 py-1 rounded shrink-0 ml-2">
                     {cliente.cnpj}
                   </span>
+                  {cliente.importadoErp && (
+                    <span className={TARJA_ERP} title="Importado do ERP">
+                      <Database size={10} /> ERP
+                    </span>
+                  )}
                 </div>
 
                 <div className="space-y-2 text-sm flex-1">
@@ -462,6 +470,9 @@ export default function ClientesPage() {
                   <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
                     CNPJ
                   </th>
+                  <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap hidden md:table-cell" style={{ width: 56 }}>
+                    Origem
+                  </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap hidden md:table-cell">
                     Razão Social
                   </th>
@@ -487,6 +498,15 @@ export default function ClientesPage() {
                     </td>
                     <td className="px-4 py-3 text-sm font-mono text-slate-500 whitespace-nowrap">
                       {cliente.cnpj}
+                    </td>
+                    <td className="px-4 py-3 text-center hidden md:table-cell">
+                      {cliente.importadoErp ? (
+                        <span className={TARJA_ERP} title="Importado do ERP">
+                          <Database size={10} />
+                        </span>
+                      ) : (
+                        <span className="text-xs text-slate-400">—</span>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-500 hidden md:table-cell">
                       {cliente.razaoSocial || "—"}
@@ -710,6 +730,7 @@ export default function ClientesPage() {
           tela="clientes"
           existingRecords={clientesTodos.length > 0 ? clientesTodos : clientes}
           existingKey="cnpj"
+          selecaoPadrao="nenhum"
           onImportado={() => {
             setClientesTodos([])
             window.location.reload()

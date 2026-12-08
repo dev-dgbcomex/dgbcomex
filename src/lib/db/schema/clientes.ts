@@ -14,9 +14,13 @@ export const clientes = pgTable("clientes", {
   endereco: varchar("endereco", { length: 300 }),
   cidade: varchar("cidade", { length: 100 }),
   uf: varchar("uf", { length: 2 }),
+  inscricaoEstadual: varchar("inscricao_estadual", { length: 20 }),
   status: varchar("status", { length: 30 }).notNull().default("ATIVO"),
   ativo: boolean("ativo").default(true),
   idIntegracao: varchar("id_integracao", { length: 100 }),
+  importadoErp: boolean("importado_erp").default(false),
+  importadoErpEm: timestamp("importado_erp_em"),
+  importadoErpOrigem: varchar("importado_erp_origem", { length: 100 }),
   createdAt: timestamp("created_at").defaultNow(),
   updatedAt: timestamp("updated_at").defaultNow(),
 })

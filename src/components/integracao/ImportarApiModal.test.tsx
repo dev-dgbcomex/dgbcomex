@@ -116,6 +116,8 @@ describe("ImportarApiModal", () => {
     await screen.findByText("P1")
 
     fireEvent.click(screen.getByRole("button", { name: /^Importar/ }))
+    // Confirmação antes de gravar: mostra o que entra e só executa no segundo clique
+    fireEvent.click(await screen.findByRole("button", { name: /Confirmar importação/ }))
 
     await waitFor(() => expect(aoImportar).toHaveBeenCalled())
     const contexto = aoImportar.mock.calls[0][0]
@@ -234,8 +236,8 @@ describe("ImportarApiModal", () => {
       },
     ]
 
-    function mockClientes() {
-      return createFetchMock(({ url }) => {
+    function mockClientes(extras: { url: string; method?: string; json: unknown }[] = []) {
+      return createFetchMock(({ url, method }) => {
         if (url.startsWith("/api/integracao/listar")) {
           return { json: [INTEGRACAO_CLIENTES] }
         }
@@ -244,6 +246,8 @@ describe("ImportarApiModal", () => {
             json: { success: true, status: 200, responseBody: { itens: CLIENTES } },
           }
         }
+        const extra = extras.find((e) => e.url === url && (!e.method || e.method === method))
+        if (extra) return { json: extra.json }
         return { status: 404, json: { error: `Rota não mockada: ${url}` } }
       })
     }
@@ -263,6 +267,13 @@ describe("ImportarApiModal", () => {
       fireEvent.click(await screen.findByRole("button", { name: "Executar" }))
       await screen.findByText("TALENTU S MOVEIS LTDA")
       return view
+    }
+
+    /** Nomes na ordem em que aparecem na tabela (coluna 1, depois do checkbox). */
+    function nomesNaTabela(): string[] {
+      return Array.from(document.querySelectorAll("tbody tr")).map(
+        (tr) => tr.children[1]?.textContent ?? ""
+      )
     }
 
     it("mostra Nome, CNPJ, Últ. Faturamento, Valor e Produtos como primeiras colunas", async () => {
@@ -291,18 +302,123 @@ describe("ImportarApiModal", () => {
       expect(screen.getByText("000019-VELUDO JAGUAR, 000015-VELUDINHO")).toBeInTheDocument()
     })
 
-    it("filtra por inatividade mantendo clientes sem faturamento", async () => {
+    it("filtra por inatividade mostrando só quem foi faturado na faixa", async () => {
       await abrirModal()
 
       fireEvent.click(screen.getByRole("button", { name: "+3 MESES" }))
 
       expect(screen.getByText("CLIENTE INATIVO 4M")).toBeInTheDocument()
-      expect(screen.getByText("CLIENTE SEM FATURAMENTO")).toBeInTheDocument()
       expect(screen.queryByText("CLIENTE RECENTE")).not.toBeInTheDocument()
       expect(screen.queryByText("CLIENTE INATIVO 30M")).not.toBeInTheDocument()
+      // sem faturamento não entra em nenhuma faixa
+      expect(screen.queryByText("CLIENTE SEM FATURAMENTO")).not.toBeInTheDocument()
 
       fireEvent.click(screen.getByRole("button", { name: "Limpar" }))
       expect(screen.getByText("CLIENTE RECENTE")).toBeInTheDocument()
+      expect(screen.getByText("CLIENTE SEM FATURAMENTO")).toBeInTheDocument()
+    })
+
+    it("joga os clientes sem faturamento para o fim da lista", async () => {
+      await abrirModal()
+
+      const nomes = nomesNaTabela()
+      expect(nomes[nomes.length - 1]).toBe("CLIENTE SEM FATURAMENTO")
+      // entre os faturados, o mais recente primeiro
+      expect(nomes[0]).toBe("CLIENTE RECENTE")
+    })
+
+    it("confirma a importação mostrando os clientes selecionados", async () => {
+      const mock = mockClientes([
+        { url: "/api/integracao/importar", method: "POST", json: { importados: 1 } },
+      ])
+      vi.stubGlobal("fetch", mock.fn)
+
+      renderPage(
+        <ImportarApiModal
+          tela="clientes"
+          existingRecords={[]}
+          existingKey="cnpj"
+          integracaoInicial={9}
+          selecaoPadrao="nenhum"
+          onClose={() => {}}
+        />
+      )
+      fireEvent.click(await screen.findByRole("button", { name: "Executar" }))
+      await screen.findByText("TALENTU S MOVEIS LTDA")
+
+      // Nada marcado por padrão: o Importar fica desabilitado
+      expect(screen.getByRole("button", { name: /^Importar/ })).toBeDisabled()
+
+      fireEvent.click(screen.getByRole("button", { name: "+3 MESES" }))
+      fireEvent.click(screen.getByRole("button", { name: /^Importar/ }))
+
+      expect(await screen.findByText(/Confirmar importação de 1 item/)).toBeInTheDocument()
+      expect(screen.getByText("CLIENTE INATIVO 4M")).toBeInTheDocument()
+      expect(screen.queryByText("CLIENTE RECENTE")).not.toBeInTheDocument()
+
+      // Voltar não importa nada
+      fireEvent.click(screen.getByRole("button", { name: "Voltar" }))
+      expect(mock.calls.some((c) => c.url === "/api/integracao/importar")).toBe(false)
+
+      fireEvent.click(screen.getByRole("button", { name: /^Importar/ }))
+      fireEvent.click(await screen.findByRole("button", { name: /Confirmar importação \(1\)/ }))
+
+      await waitFor(() => {
+        const post = mock.calls.find((c) => c.url === "/api/integracao/importar")
+        expect(post).toBeTruthy()
+        expect(post!.body.items).toHaveLength(1)
+        expect(post!.body.items[0].nome).toBe("CLIENTE INATIVO 4M")
+      })
+    })
+
+    it("seleciona tudo em todas as páginas e limpa a seleção de todas", async () => {
+      const muitos = Array.from({ length: 60 }, (_, i) => ({
+        id: `cli-${i}`,
+        nome: `CLIENTE ${String(i + 1).padStart(3, "0")}`,
+        cnpj: `${String(i + 1).padStart(2, "0")}.000.000/0001-00`,
+        ultimo_faturamento: mesesAtras(1),
+        valor_total_faturamento: 10,
+        produtos_ultimo_faturamento: "000019-VELUDO JAGUAR",
+      }))
+      const mock = createFetchMock(({ url }) => {
+        if (url.startsWith("/api/integracao/listar")) return { json: [INTEGRACAO_CLIENTES] }
+        if (url.includes("/testar")) {
+          return { json: { success: true, status: 200, responseBody: { itens: muitos } } }
+        }
+        return { status: 404, json: {} }
+      })
+      vi.stubGlobal("fetch", mock.fn)
+
+      renderPage(
+        <ImportarApiModal
+          tela="clientes"
+          existingRecords={[]}
+          existingKey="cnpj"
+          integracaoInicial={9}
+          selecaoPadrao="nenhum"
+          onClose={() => {}}
+        />
+      )
+      fireEvent.click(await screen.findByRole("button", { name: "Executar" }))
+      await screen.findByText("CLIENTE 001")
+
+      expect(screen.getByText(/Página 1 de 2/)).toBeInTheDocument()
+
+      // "Selecionar tudo" é a lista inteira (as 2 páginas), não só a visível
+      fireEvent.click(screen.getByRole("button", { name: /Selecionar tudo \(60\)/ }))
+      expect(screen.getByText(/60 selecionados/)).toBeInTheDocument()
+
+      fireEvent.click(screen.getByRole("button", { name: "Próxima" }))
+      const checkboxPagina2 = screen
+        .getByText("CLIENTE 060")
+        .closest("tr")!
+        .querySelector("input[type=checkbox]") as HTMLInputElement
+      expect(checkboxPagina2.checked).toBe(true)
+
+      // "Limpar seleção" desmarca também o que está em outra página
+      fireEvent.click(screen.getByRole("button", { name: "Limpar seleção" }))
+      expect(screen.getByText(/0 selecionados/)).toBeInTheDocument()
+      expect(checkboxPagina2.checked).toBe(false)
     })
 
     it("marca como duplicado o cliente que já existe pelo CNPJ", async () => {

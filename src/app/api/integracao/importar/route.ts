@@ -61,6 +61,7 @@ function translateFieldName(pdmField: string): string {
     uf: "uf",
     cnpj: "cnpj",
     contato: "contato",
+    inscricaoEstadual: "inscricao_estadual",
     codigo: "codigo",
     familia: "familia",
     pantone: "pantone",
@@ -124,6 +125,25 @@ export async function POST(req: NextRequest) {
         if (item[apiField] !== undefined && item[apiField] !== null) {
           row[pdmField as string] = item[apiField]
         }
+      }
+      // Clientes: preenche status/ativo a partir de inativo/bloqueado do ERP e
+      // marca a origem (importado do ERP) para a tarja na listagem/detalhe.
+      if (entidade === "clientes") {
+        const inativo = String(item.inativo ?? "").trim().toUpperCase() === "S"
+        const bloqueado = String(item.bloqueado ?? "").trim().toUpperCase() === "S"
+        if (bloqueado) {
+          row.status = "BLOQUEADO"
+          row.ativo = false
+        } else if (inativo) {
+          row.status = "INATIVO"
+          row.ativo = false
+        } else {
+          row.status = "ATIVO"
+          row.ativo = true
+        }
+        row.importadoErp = true
+        row.importadoErpEm = new Date().toISOString()
+        row.importadoErpOrigem = String(integracaoId)
       }
       return row
     })

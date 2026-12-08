@@ -6,7 +6,7 @@ import { useRouter, usePathname } from "next/navigation"
 import { InfoButton } from "@/components/ui/info-button"
 import { getInfoContent } from "@/lib/info-content"
 import Link from "next/link"
-import { ArrowLeft, Save, Trash2, Building2, Loader2, Clock, MessageSquare, RefreshCw } from "lucide-react"
+import { ArrowLeft, Save, Trash2, Building2, Loader2, Clock, MessageSquare, RefreshCw, Database } from "lucide-react"
 import { toast } from "sonner"
 import { ConfirmModal } from "@/components/ui/confirm-modal"
 import { SelectSegmento } from "@/components/crm/select-segmento"
@@ -25,6 +25,9 @@ import type { Cliente, VinculoRepresentante, RepresentanteResumo } from "../type
 import type { Contato } from "../../crm/contatos/types"
 import { formatarDocumento } from "@/lib/documento"
 import { statusAtivos, useStatuses } from "@/hooks/use-statuses"
+
+const TARJA_ERP_DETALHE =
+  "inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[10px] font-semibold bg-blue-100 text-blue-700 dark:bg-blue-900/40 dark:text-blue-300 border border-blue-200/50 dark:border-blue-800/50 uppercase tracking-tighter"
 
 async function fetchRepresentantes(query: string): Promise<RepresentanteResumo[]> {
   const res = await fetch(`/api/representantes?q=${encodeURIComponent(query)}`)
@@ -389,7 +392,14 @@ export default function EditarClientePage({ params }: { params: Promise<{ id: st
             <h1 className="text-xl font-bold text-slate-900 dark:text-slate-50">
               Editar Cliente{info && <InfoButton content={info} />}
             </h1>
-            <p className="text-sm text-slate-500">{cliente.nome}</p>
+            <div className="flex items-center gap-2 mt-1">
+              <p className="text-sm text-slate-500">{cliente.nome}</p>
+              {cliente.importadoErp && (
+                <span className={TARJA_ERP_DETALHE} title="Importado do ERP">
+                  <Database size={12} /> ERP
+                </span>
+              )}
+            </div>
           </div>
         </div>
 
@@ -559,6 +569,18 @@ export default function EditarClientePage({ params }: { params: Promise<{ id: st
                 onChange={(e) => handleChange("uf", e.target.value)}
                 maxLength={2}
                 className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm uppercase"
+              />
+            </div>
+
+            <div className="space-y-2">
+              <label className="text-sm font-medium text-slate-700 dark:text-slate-300">
+                Inscrição Estadual
+              </label>
+              <input
+                type="text"
+                value={cliente.inscricaoEstadual || ""}
+                onChange={(e) => handleChange("inscricaoEstadual", e.target.value)}
+                className="w-full rounded-lg border border-slate-200 dark:border-slate-700 bg-white dark:bg-slate-800 px-3 py-2 text-sm"
               />
             </div>
 

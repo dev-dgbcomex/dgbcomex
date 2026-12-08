@@ -667,6 +667,9 @@ describe("getInfoContent", () => {
     expect(texto).toMatch(/WhatsApp/)
     expect(texto).toMatch(/promovid/i)
     expect(texto).not.toMatch(/card de Propostas.*cliente/i)
+    // Novos campos de cadastro e tarja de origem ERP
+    expect(texto).toMatch(/Inscrição Estadual/)
+    expect(texto).toMatch(/Importado do ERP/)
   })
 
   it("o relatório de clientes explica o negócio herdado das leads promovidas", () => {
