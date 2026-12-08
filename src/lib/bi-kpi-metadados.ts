@@ -515,6 +515,65 @@ export const BI_KPI_METADADOS: Record<string, IntegracaoKpiMeta> = {
       },
     ],
   },
+  "Pedidos Separados Aguardando Faturamento": {
+    titulo: "Pedidos Separados Aguardando Faturamento",
+    descricao:
+      "Pedidos do ERP que ja possuem romaneio (foram separados/expedidos) mas ainda nao foram faturados, ou seja, ainda nao tem nota fiscal de saida vinculada. Ajuda a identificar o que esta parado aguardando faturamento e quanto representa disso sobre o faturamento do mes.",
+    resumo: [
+      {
+        rotulo: "Valor total dos pedidos",
+        caminho: ["valor_total_pedidos"],
+        formato: "brl",
+        destaque: true,
+      },
+      { rotulo: "Metragem total", caminho: ["metragem_total"], formato: "qtde" },
+      { rotulo: "Quantidade de pedidos", caminho: ["qtde_pedidos"], formato: "qtde" },
+      { rotulo: "Rolos romaneados", caminho: ["qtde_rolos_romaneados"], formato: "qtde" },
+      { rotulo: "% do faturamento atual", caminho: ["percentual_faturamento_atual"], formato: "pct" },
+    ],
+    campos: {
+      valor_total_pedidos: {
+        rotulo: "Valor total dos pedidos",
+        descricao: "Soma do valor (Vr_Nota) dos pedidos com romaneio e sem nota fiscal de saida.",
+        formato: "brl",
+      },
+      metragem_total: {
+        rotulo: "Metragem total",
+        descricao: "Soma dos metros (Metros) dos itens desses pedidos.",
+        formato: "qtde",
+      },
+      qtde_pedidos: {
+        rotulo: "Quantidade de pedidos",
+        descricao: "Quantidade de pedidos distintos com romaneio e sem faturamento.",
+        formato: "qtde",
+      },
+      qtde_rolos_romaneados: {
+        rotulo: "Rolos romaneados",
+        descricao: "Quantidade total de itens/rolos nos romaneios desses pedidos.",
+        formato: "qtde",
+      },
+      percentual_faturamento_atual: {
+        rotulo: "% do faturamento atual",
+        descricao:
+          "Valor total dos pedidos separados aguardando faturamento dividido pelo faturamento do mes de referencia (data selecionada no seletor).",
+        formato: "pct",
+      },
+    },
+    regras: [
+      "Pedidos elegíveis: Fat_Pedido.Romaneio preenchido E Fat_Pedido.Nr_Nota vazio (não faturado).",
+      "Metragem e rolos somam os itens de Fat_Itens_Pedido vinculados aos pedidos elegíveis.",
+      "O faturamento de referência considera notas emitidas (Nr_Nota preenchido, Flag_Emitido='1') no mês da data selecionada no seletor do BI.",
+      "Se não houver faturamento no mês de referência, o percentual é 0%.",
+      "Fonte: ERP (SQL Server DBMicrodata_DGB), somente leitura via api-microdata.",
+    ],
+    exemplos: [
+      {
+        titulo: "Como ler o card",
+        descricao:
+          "R$ 120.000,00 de valor total, 5.000 m de metragem, 45 pedidos, 320 rolos e 8% do faturamento atual significa que R$ 120 mil em pedidos já foram separados mas ainda não foram faturados, representando 8% do que foi faturado no mês selecionado.",
+      },
+    ],
+  },
 }
 
 export function metadadosKpi(nome: string): IntegracaoKpiMeta | undefined {

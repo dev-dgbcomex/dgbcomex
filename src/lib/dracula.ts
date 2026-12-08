@@ -143,6 +143,7 @@ const REGRAS_ICONE: { padrao: RegExp; icone: LucideIcon }[] = [
   { padrao: /taxa de|% (do|pago|sobre)/i, icone: Percent },
   { padrao: /metragem/i, icone: Ruler },
   { padrao: /peso/i, icone: Weight },
+  { padrao: /pedido|pedidos/i, icone: Package },
   { padrao: /itens|produto/i, icone: Package },
   { padrao: /ticket/i, icone: Ticket },
   { padrao: /participa/i, icone: PieChart },
