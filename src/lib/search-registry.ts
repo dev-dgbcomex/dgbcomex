@@ -1711,6 +1711,14 @@ export const searchRegistry: SearchItem[] = [
     description: "Custos administrativos ao longo de 12 meses",
     module: "BI",
   },
+  {
+    id: "bi-pedidos-romaneio-sem-faturamento",
+    label: "BI — Pedidos Separados Aguardando Faturamento",
+    keywords: ["bi", "pedidos", "romaneio", "faturamento", "separados", "aguardando"],
+    href: "/bi/integracoes/pedidos-romaneio-sem-faturamento",
+    description: "Pedidos separados que ainda não foram faturados",
+    module: "BI",
+  },
 
   // Outros módulos
   {
