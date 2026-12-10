@@ -461,7 +461,6 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                         Ver peças
                       </Button>
                     </td>
-                    </td>
                   </tr>
                 ))}
                 {resultado.itens.length === 0 && (
