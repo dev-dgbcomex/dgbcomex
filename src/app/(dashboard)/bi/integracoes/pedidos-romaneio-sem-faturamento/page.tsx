@@ -1,6 +1,6 @@
 "use client"
 
-import { useCallback, useState } from "react"
+import { useCallback, useEffect, useState } from "react"
 import Link from "next/link"
 import { usePathname } from "next/navigation"
 import { useQuery } from "@tanstack/react-query"
@@ -10,14 +10,40 @@ import {
   ChevronRight,
   RefreshCw,
   Table,
+  ExternalLink,
+  MoreHorizontal,
+  Download,
+  Loader2,
+  FileText,
 } from "lucide-react"
 import { Button } from "@/components/ui/button"
-import { InfoButton } from "@/components/ui/info-button"
+import {
+  Dialog,
+  DialogContent,
+  DialogDescription,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+  DialogTrigger,
+} from "@/components/ui/dialog"
 import { getInfoContent } from "@/lib/info-content"
 import { resolverIntegracaoBi } from "@/lib/bi/integracao-bi"
 import { formatarValor } from "@/app/(dashboard)/bi/integracoes/faturamento/components/utils"
+import {
+  montarArquivosExportacao,
+  nomeArquivoExportacao,
+  gerarCsv,
+  gerarMarkdown,
+  gerarPdfBase64,
+  gerarHtmlEmail,
+  baixarTexto,
+  baixarPdf,
+  type DadosExportacao,
+} from "@/lib/integracao/exportar-selecionados"
+import { toast } from "sonner"
 
 const ITENS_POR_PAGINA = 50
+const PEÇAS_POR_PAGINA = 50
 
 interface PedidoDetalhe {
   empresa: string
@@ -27,6 +53,23 @@ interface PedidoDetalhe {
   valor_nota: number
   metros: number
   qtde_rolos: number
+}
+
+interface PecaDetalhe {
+  romaneio: string
+  nro_peca: string
+  produto: string
+  cor: string
+  desenho: string
+  categoria: string
+  qtde: number
+  peso: number
+  vr_unitario: number
+  vr_total: number
+  largura: string | null
+  mts_rolo: number
+  item_pedido: number
+  situacao: string | null
 }
 
 interface RespostaDetalhe {
@@ -39,10 +82,37 @@ interface RespostaDetalhe {
   itens: PedidoDetalhe[]
 }
 
+interface RespostaPecas {
+  paginacao: {
+    total: number
+    pagina: number
+    por_pagina: number
+    total_paginas: number
+  }
+  itens: PecaDetalhe[]
+}
+
 export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const pathname = usePathname()
   const info = getInfoContent(pathname)
   const [pagina, setPagina] = useState(1)
+  /** Modal de peças: qual pedido/item está aberto e quais peças carregar. */
+  const [modalAberto, setModalAberto] = useState(false)
+  const [modalEmpresa, setModalEmpresa] = useState("")
+  const [modalPedido, setModalPedido] = useState("")
+  const [modalItem, setModalItem] = useState<number | null>(null)
+  const [modalPagina, setModalPagina] = useState(1)
+  const [pecasCarregando, setPecasCarregando] = useState(false)
+  const [pecas, setPecas] = useState<PecaDetalhe[]>([])
+  const [pecasTotal, setPecasTotal] = useState(0)
+  const [exportando, setExportando] = useState(false)
+  const [enviandoEmail, setEnviandoEmail] = useState(false)
+
+  /** Carrega as peças quando o modal abre ou muda item/página. */
+  useEffect(() => {
+    if (!modalAberto) return
+    carregarPecasModal()
+  }, [modalAberto, modalEmpresa, modalPedido, modalItem, modalPagina, integracao])
 
   const {
     data: integracoes,
@@ -74,10 +144,17 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
         por_pagina: String(ITENS_POR_PAGINA),
       })
       const res = await fetch(
-        `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe?${qs}`
+        `/api/integracao/${integracao.id}/executar?${qs}`
       )
       if (!res.ok) throw new Error("Erro ao carregar pedidos")
-      return res.json()
+      const json = await res.json()
+      // O card já retorna o resumo, mas aqui queremos a lista paginada de pedidos.
+      // O endpoint de detalhe (com caminho /detalhe/...) devolve a lista de pedidos.
+      const res2 = await fetch(
+        `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe?pagina=${pagina}&por_pagina=${ITENS_POR_PAGINA}`
+      )
+      if (!res2.ok) throw new Error("Erro ao carregar pedidos")
+      return res2.json()
     },
     enabled: Boolean(integracao),
   })
@@ -92,6 +169,147 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     },
     [totalPaginas]
   )
+
+  /** Abre o modal de peças para o pedido/item informado. */
+  const abrirModalPecas = (empresa: string, pedido: string, item: number | null) => {
+    setModalEmpresa(empresa)
+    setModalPedido(pedido)
+    setModalItem(item)
+    setModalPagina(1)
+    setModalAberto(true)
+  }
+
+  /** Carrega as peças do romaneio para o pedido/item do modal. */
+  async function carregarPecasModal() {
+    if (!integracao) return
+    setPecasCarregando(true)
+    try {
+      const qs = new URLSearchParams({
+        empresa: modalEmpresa,
+        pedido: modalPedido,
+        ...(modalItem !== null ? { item: String(modalItem) } : {}),
+        pagina: String(modalPagina),
+        por_pagina: String(PEÇAS_POR_PAGINA),
+      })
+      const res = await fetch(
+        `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe/pecas?${qs}`
+      )
+      if (!res.ok) throw new Error("Erro ao carregar peças")
+      const json: RespostaPecas = await res.json()
+      setPecas(json.itens)
+      setPecasTotal(json.paginacao.total)
+    } finally {
+      setPecasCarregando(false)
+    }
+  }
+
+  /** Totais das peças carregadas no modal. */
+  const totaisPecas = {
+    qtde: pecas.reduce((s, p) => s + p.qtde, 0),
+    peso: pecas.reduce((s, p) => s + p.peso, 0),
+    vr_total: pecas.reduce((s, p) => s + p.vr_total, 0),
+    metros: pecas.reduce((s, p) => s + p.mts_rolo, 0),
+  }
+
+  /** Monta os dados de exportação com as peças atuais. */
+  function buildDadosExportacaoPecas(): DadosExportacao {
+    const colunas = [
+      "nro_peca",
+      "produto",
+      "cor",
+      "desenho",
+      "categoria",
+      "qtde",
+      "peso",
+      "vr_total",
+      "largura",
+      "mts_rolo",
+      "item_pedido",
+      "situacao",
+    ]
+    const resumo: Record<string, string | number> = {
+      "Total de peças": pecas.length,
+      "Qtde total": totaisPecas.qtde.toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      "Peso total": totaisPecas.peso.toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+      "Valor total": formatarValor(totaisPecas.vr_total),
+      "Metros total": totaisPecas.metros.toLocaleString("pt-BR", {
+        minimumFractionDigits: 2,
+        maximumFractionDigits: 2,
+      }),
+    }
+    return {
+      titulo: `Peças do Romaneio — Pedido ${modalPedido}`,
+      subtitulo: `Empresa ${modalEmpresa} · ${modalItem !== null ? `Item ${modalItem}` : "Todos os itens"}`,
+      colunas,
+      itens: pecas,
+      resumo,
+      rodape: "DGBCOMEX — Relatório gerado pelo BI Integrações",
+    }
+  }
+
+  /** Baixa um único arquivo (CSV / MD / PDF) do navegador. */
+  async function baixarArquivoPecas(formato: "csv" | "md" | "pdf") {
+    setExportando(true)
+    try {
+      const dados = buildDadosExportacaoPecas()
+      const nomeBase = nomeArquivoExportacao(
+        `pecas-romaneio-pedido-${modalPedido}`
+      )
+      if (formato === "csv") {
+        baixarTexto(`${nomeBase}.csv`, gerarCsv(dados), "csv")
+        toast.success(`CSV baixado (${pecas.length} peça(s))`)
+      } else if (formato === "md") {
+        baixarTexto(`${nomeBase}.md`, gerarMarkdown(dados), "md")
+        toast.success(`Markdown baixado (${pecas.length} peça(s))`)
+      } else {
+        const base64 = await gerarPdfBase64(dados)
+        baixarPdf(`${nomeBase}.pdf`, base64)
+        toast.success(`PDF baixado (${pecas.length} peça(s))`)
+      }
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao exportar")
+    } finally {
+      setExportando(false)
+    }
+  }
+
+  /** Gera CSV/MD/PDF e envia por e-mail para o usuário logado. */
+  async function enviarEmailPecas() {
+    setEnviandoEmail(true)
+    try {
+      const dados = buildDadosExportacaoPecas()
+      const nomeBase = nomeArquivoExportacao(
+        `pecas-romaneio-pedido-${modalPedido}`
+      )
+      const arquivos = await montarArquivosExportacao(dados, nomeBase)
+      const res = await fetch("/api/integracao/exportar/enviar-email", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          assunto: `Peças do romaneio — Pedido ${modalPedido}`,
+          html: gerarHtmlEmail(dados),
+          arquivos,
+        }),
+      })
+      if (!res.ok) {
+        const err = await res.json()
+        throw new Error(err.error || "Erro ao enviar e-mail")
+      }
+      toast.success(
+        `Peças enviadas por e-mail (${arquivos.length} anexo(s))`
+      )
+    } catch (e) {
+      toast.error(e instanceof Error ? e.message : "Erro ao enviar por e-mail")
+    } finally {
+      setEnviandoEmail(false)
+    }
+  }
 
   if (loadingIntegracoes) {
     return (
@@ -197,13 +415,17 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
                     Rolos
                   </th>
+                  <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                    Peças
+                  </th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {resultado.itens.map((item) => (
                   <tr
                     key={`${item.empresa}|${item.pedido}`}
-                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                    className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer group"
+                    onClick={() => abrirModalPecas(item.empresa, item.pedido, null)}
                   >
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.empresa}
@@ -226,11 +448,27 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.qtde_rolos.toLocaleString("pt-BR")}
                     </td>
+                    <td className="px-4 py-3 text-right">
+                      <DialogTrigger asChild>
+                        <Button
+                          variant="outline"
+                          size="sm"
+                          onClick={(e) => {
+                            e.stopPropagation()
+                            abrirModalPecas(item.empresa, item.pedido, null)
+                          }}
+                          className="gap-1"
+                        >
+                          <MoreHorizontal size={14} />
+                          Ver peças
+                        </Button>
+                      </DialogTrigger>
+                    </td>
                   </tr>
                 ))}
                 {resultado.itens.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                       Nenhum pedido encontrado nesta página
                     </td>
                   </tr>
@@ -250,6 +488,214 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
           </div>
         </>
       )}
+
+      {/* Modal de peças do romaneio */}
+      <Dialog open={modalAberto} onOpenChange={setModalAberto}>
+        <DialogTrigger asChild>
+          <button type="button" style={{ display: "none" }} />
+        </DialogTrigger>
+        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Peças do Romaneio</DialogTitle>
+            <DialogDescription>
+              Pedido {modalPedido} • Empresa {modalEmpresa}
+              {modalItem !== null ? ` • Item ${modalItem}` : ""}
+            </DialogDescription>
+          </DialogHeader>
+          {pecasCarregando ? (
+            <div className="p-8 flex flex-col items-center justify-center">
+              <RefreshCw className="animate-spin w-6 h-6 mb-2" />
+              <p className="text-sm text-slate-500">Carregando peças...</p>
+            </div>
+          ) : (
+            <>
+              <div className="overflow-x-auto border border-slate-200 dark:border-slate-800 rounded-lg mb-4">
+                <table className="w-full text-sm">
+                  <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10">
+                    <tr>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Nº Peça
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Produto
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Cor
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Desenho
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Categoria
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Qtde
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Peso
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Valor Total
+                      </th>
+                      <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Largura
+                      </th>
+                      <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
+                        Situação
+                      </th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
+                    {pecas.map((peca) => (
+                      <tr
+                        key={`${peca.romaneio}|${peca.nro_peca}`}
+                        className="hover:bg-slate-50 dark:hover:bg-slate-800/50"
+                      >
+                        <td className="px-4 py-3 text-sm font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.nro_peca}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.produto || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.cor || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.desenho || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.categoria || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.qtde.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.peso.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {formatarValor(peca.vr_total)}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.largura || "—"}
+                        </td>
+                        <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                          {peca.situacao || "—"}
+                        </td>
+                      </tr>
+                    ))}
+                    {pecas.length === 0 && (
+                      <tr>
+                        <td colSpan={10} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                          Nenhuma peça encontrada
+                        </td>
+                      </tr>
+                    )}
+                  </tbody>
+                </table>
+              </div>
+              <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
+                Total de {pecasTotal} peça(s)
+              </div>
+              <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-3 mb-4">
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                  <div>
+                    <div className="text-slate-500">Total de peças</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {pecas.length}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Qtde total</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {totaisPecas.qtde.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Peso total</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {totaisPecas.peso.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Valor total</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {formatarValor(totaisPecas.vr_total)}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Metros total</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {totaisPecas.metros.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })}
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </>
+          )}
+          <DialogFooter>
+            <div className="flex items-center justify-between w-full">
+              <Button variant="outline" onClick={() => setModalAberto(false)}>
+                Fechar
+              </Button>
+              <div className="flex items-center gap-2">
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void baixarArquivoPecas("csv")}
+                  disabled={exportando}
+                  className="gap-1"
+                >
+                  {exportando && <Loader2 size={14} className="animate-spin" />}
+                  {!exportando && <Download size={14} />}
+                  CSV
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void baixarArquivoPecas("md")}
+                  disabled={exportando}
+                  className="gap-1"
+                >
+                  {exportando && <Loader2 size={14} className="animate-spin" />}
+                  {!exportando && <FileText size={14} />}
+                  MD
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void baixarArquivoPecas("pdf")}
+                  disabled={exportando}
+                  className="gap-1"
+                >
+                  {exportando && <Loader2 size={14} className="animate-spin" />}
+                  {!exportando && <Table size={14} />}
+                  PDF
+                </Button>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void enviarEmailPecas()}
+                  disabled={enviandoEmail}
+                  className="gap-1"
+                >
+                  {enviandoEmail && <Loader2 size={14} className="animate-spin" />}
+                  {!enviandoEmail && <ExternalLink size={14} />}
+                  E-mail
+                </Button>
+              </div>
+            </div>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   )
 }
