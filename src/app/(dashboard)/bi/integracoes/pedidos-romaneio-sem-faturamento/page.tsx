@@ -503,7 +503,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
 
       {/* Modal de peças do romaneio */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-8xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center justify-between">
               <div>
