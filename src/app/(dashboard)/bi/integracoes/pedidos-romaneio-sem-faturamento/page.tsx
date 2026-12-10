@@ -100,6 +100,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const [modalEmpresa, setModalEmpresa] = useState("")
   const [modalPedido, setModalPedido] = useState("")
   const [modalRomaneio, setModalRomaneio] = useState("")
+  const [modalMetrosPedido, setModalMetrosPedido] = useState(0)
   const [modalItem, setModalItem] = useState<number | null>(null)
   const [modalPagina, setModalPagina] = useState(1)
   const [pecasCarregando, setPecasCarregando] = useState(false)
@@ -129,7 +130,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   useEffect(() => {
     if (!modalAberto) return
     carregarPecasModal()
-  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalItem, modalPagina, integracao])
+  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalMetrosPedido, modalItem, modalPagina, integracao])
 
   const {
     data: resultado,
@@ -175,11 +176,13 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     empresa: string,
     pedido: string,
     romaneio: string,
+    metrosPedido: number,
     item: number | null
   ) => {
     setModalEmpresa(empresa)
     setModalPedido(pedido)
     setModalRomaneio(romaneio)
+    setModalMetrosPedido(metrosPedido)
     setModalItem(item)
     setModalPagina(1)
     setModalAberto(true)
@@ -433,7 +436,13 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     key={`${item.empresa}|${item.pedido}`}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer group"
                     onClick={() =>
-                      abrirModalPecas(item.empresa, item.pedido, item.romaneio, null)
+                      abrirModalPecas(
+                        item.empresa,
+                        item.pedido,
+                        item.romaneio,
+                        item.metros,
+                        null
+                      )
                     }
                   >
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
@@ -467,6 +476,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                             item.empresa,
                             item.pedido,
                             item.romaneio,
+                            item.metros,
                             null
                           )
                         }}
@@ -508,13 +518,27 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
             <div className="flex items-center justify-between">
               <div>
                 <DialogTitle>Peças do Romaneio</DialogTitle>
-                <DialogDescription className="flex flex-col">
+                <DialogDescription className="flex flex-col gap-1">
                   <span>
                     Pedido {modalPedido} • Empresa {modalEmpresa}
                     {modalItem !== null ? ` • Item ${modalItem}` : ""}
                   </span>
                   <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
                     Romaneio: {modalRomaneio}
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Metragem do pedido:{" "}
+                    {modalMetrosPedido.toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })} m
+                  </span>
+                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                    Metragem do romaneio:{" "}
+                    {totaisPecas.metros.toLocaleString("pt-BR", {
+                      minimumFractionDigits: 2,
+                      maximumFractionDigits: 2,
+                    })} m
                   </span>
                 </DialogDescription>
               </div>
