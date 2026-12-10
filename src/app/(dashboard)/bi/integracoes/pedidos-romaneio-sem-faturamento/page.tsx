@@ -423,9 +423,6 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     Metros
                   </th>
                   <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
-                    Rolos
-                  </th>
-                  <th className="px-4 py-3 text-right text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
                     Peças
                   </th>
                 </tr>
@@ -463,9 +460,6 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.metros.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
-                    <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.qtde_rolos.toLocaleString("pt-BR")}
-                    </td>
                     <td className="px-4 py-3 text-right">
                       <Button
                         variant="outline"
@@ -490,7 +484,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                 ))}
                 {resultado.itens.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
+                    <td colSpan={7} className="px-4 py-8 text-center text-slate-500 dark:text-slate-400">
                       Nenhum pedido encontrado nesta página
                     </td>
                   </tr>
