@@ -99,6 +99,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const [modalAberto, setModalAberto] = useState(false)
   const [modalEmpresa, setModalEmpresa] = useState("")
   const [modalPedido, setModalPedido] = useState("")
+  const [modalRomaneio, setModalRomaneio] = useState("")
   const [modalItem, setModalItem] = useState<number | null>(null)
   const [modalPagina, setModalPagina] = useState(1)
   const [pecasCarregando, setPecasCarregando] = useState(false)
@@ -128,7 +129,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   useEffect(() => {
     if (!modalAberto) return
     carregarPecasModal()
-  }, [modalAberto, modalEmpresa, modalPedido, modalItem, modalPagina, integracao])
+  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalItem, modalPagina, integracao])
 
   const {
     data: resultado,
@@ -170,9 +171,15 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   )
 
   /** Abre o modal de peças para o pedido/item informado. */
-  const abrirModalPecas = (empresa: string, pedido: string, item: number | null) => {
+  const abrirModalPecas = (
+    empresa: string,
+    pedido: string,
+    romaneio: string,
+    item: number | null
+  ) => {
     setModalEmpresa(empresa)
     setModalPedido(pedido)
+    setModalRomaneio(romaneio)
     setModalItem(item)
     setModalPagina(1)
     setModalAberto(true)
@@ -186,6 +193,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
       const qs = new URLSearchParams({
         empresa: modalEmpresa,
         pedido: modalPedido,
+        romaneio: modalRomaneio,
         ...(modalItem !== null ? { item: String(modalItem) } : {}),
         pagina: String(modalPagina),
         por_pagina: String(PEÇAS_POR_PAGINA),
@@ -424,7 +432,9 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   <tr
                     key={`${item.empresa}|${item.pedido}`}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer group"
-                    onClick={() => abrirModalPecas(item.empresa, item.pedido, null)}
+                    onClick={() =>
+                      abrirModalPecas(item.empresa, item.pedido, item.romaneio, null)
+                    }
                   >
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.empresa}
@@ -453,7 +463,12 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                         size="sm"
                         onClick={(e) => {
                           e.stopPropagation()
-                          abrirModalPecas(item.empresa, item.pedido, null)
+                          abrirModalPecas(
+                            item.empresa,
+                            item.pedido,
+                            item.romaneio,
+                            null
+                          )
                         }}
                         className="gap-1"
                       >
@@ -488,13 +503,22 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
 
       {/* Modal de peças do romaneio */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
+        <DialogContent className="max-w-4xl max-h-[85vh] overflow-y-auto">
           <DialogHeader>
-            <DialogTitle>Peças do Romaneio</DialogTitle>
-            <DialogDescription>
-              Pedido {modalPedido} • Empresa {modalEmpresa}
-              {modalItem !== null ? ` • Item ${modalItem}` : ""}
-            </DialogDescription>
+            <div className="flex items-center justify-between">
+              <div>
+                <DialogTitle>Peças do Romaneio</DialogTitle>
+                <DialogDescription className="flex flex-col">
+                  <span>
+                    Pedido {modalPedido} • Empresa {modalEmpresa}
+                    {modalItem !== null ? ` • Item ${modalItem}` : ""}
+                  </span>
+                  <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
+                    Romaneio: {modalRomaneio}
+                  </span>
+                </DialogDescription>
+              </div>
+            </div>
           </DialogHeader>
           {pecasCarregando ? (
             <div className="p-8 flex flex-col items-center justify-center">
