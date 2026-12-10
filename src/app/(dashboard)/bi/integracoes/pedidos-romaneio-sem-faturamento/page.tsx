@@ -218,7 +218,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     qtde: pecas.reduce((s, p) => s + p.qtde, 0),
     peso: pecas.reduce((s, p) => s + p.peso, 0),
     vr_total: pecas.reduce((s, p) => s + p.vr_total, 0),
-    metros: pecas.reduce((s, p) => s + p.mts_rolo, 0),
+    metros: pecas.reduce((s, p) => s + p.qtde, 0),
   }
 
   /** Monta os dados de exportação com as peças atuais. */
@@ -507,7 +507,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
 
       {/* Modal de peças do romaneio */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogContent className="max-w-8xl max-h-[85vh] overflow-y-auto">
+        <DialogContent className="max-w-full max-h-[85vh] overflow-y-auto">
           <DialogHeader>
             <div className="flex items-center justify-between">
               <div>
