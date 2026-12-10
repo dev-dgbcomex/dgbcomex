@@ -100,6 +100,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const [modalEmpresa, setModalEmpresa] = useState("")
   const [modalPedido, setModalPedido] = useState("")
   const [modalRomaneio, setModalRomaneio] = useState("")
+  const [modalDataPedido, setModalDataPedido] = useState("")
   const [modalMetrosPedido, setModalMetrosPedido] = useState(0)
   const [modalItem, setModalItem] = useState<number | null>(null)
   const [modalPagina, setModalPagina] = useState(1)
@@ -130,7 +131,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   useEffect(() => {
     if (!modalAberto) return
     carregarPecasModal()
-  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalMetrosPedido, modalItem, modalPagina, integracao])
+  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalMetrosPedido, modalDataPedido, modalItem, modalPagina, integracao])
 
   const {
     data: resultado,
@@ -177,12 +178,14 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     pedido: string,
     romaneio: string,
     metrosPedido: number,
+    dataPedido: string | null,
     item: number | null
   ) => {
     setModalEmpresa(empresa)
     setModalPedido(pedido)
     setModalRomaneio(romaneio)
     setModalMetrosPedido(metrosPedido)
+    setModalDataPedido(dataPedido || "")
     setModalItem(item)
     setModalPagina(1)
     setModalAberto(true)
@@ -405,10 +408,10 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
               <thead className="bg-slate-50 dark:bg-slate-800/50 sticky top-0 z-10">
                 <tr>
                   <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
-                    Empresa
+                    Pedido
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
-                    Pedido
+                    Data
                   </th>
                   <th className="px-4 py-3 text-left text-xs font-medium text-slate-500 dark:text-slate-400 uppercase whitespace-nowrap">
                     Cliente
@@ -438,15 +441,16 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                         item.pedido,
                         item.romaneio,
                         item.metros,
+                        item.data_pedido,
                         null
                       )
                     }
                   >
-                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.empresa}
-                    </td>
                     <td className="px-4 py-3 text-sm font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.pedido}
+                    </td>
+                    <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
+                      {item.data_pedido ? item.data_pedido.slice(0, 10) : "—"}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 truncate max-w-xs">
                       {item.cliente || "—"}
@@ -471,6 +475,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                             item.pedido,
                             item.romaneio,
                             item.metros,
+                            item.data_pedido,
                             null
                           )
                         }}
@@ -514,7 +519,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                 <DialogTitle>Peças do Romaneio</DialogTitle>
                 <DialogDescription className="flex flex-col gap-1">
                   <span>
-                    Pedido {modalPedido} • Empresa {modalEmpresa}
+                    Pedido {modalPedido} • Data {modalDataPedido}
                     {modalItem !== null ? ` • Item ${modalItem}` : ""}
                   </span>
                   <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
