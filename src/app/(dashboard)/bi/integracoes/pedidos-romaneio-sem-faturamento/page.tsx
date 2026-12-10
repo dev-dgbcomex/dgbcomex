@@ -108,12 +108,6 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const [exportando, setExportando] = useState(false)
   const [enviandoEmail, setEnviandoEmail] = useState(false)
 
-  /** Carrega as peças quando o modal abre ou muda item/página. */
-  useEffect(() => {
-    if (!modalAberto) return
-    carregarPecasModal()
-  }, [modalAberto, modalEmpresa, modalPedido, modalItem, modalPagina, integracao])
-
   const {
     data: integracoes,
     isLoading: loadingIntegracoes,
@@ -130,6 +124,12 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     integracoes,
     "Pedidos Separados Aguardando Faturamento"
   )
+
+  /** Carrega as peças quando o modal abre ou muda item/página. */
+  useEffect(() => {
+    if (!modalAberto) return
+    carregarPecasModal()
+  }, [modalAberto, modalEmpresa, modalPedido, modalItem, modalPagina, integracao])
 
   const {
     data: resultado,
