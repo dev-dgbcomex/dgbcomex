@@ -24,7 +24,6 @@ import {
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from "@/components/ui/dialog"
 import { getInfoContent } from "@/lib/info-content"
 import { resolverIntegracaoBi } from "@/lib/bi/integracao-bi"
@@ -449,20 +448,19 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                       {item.qtde_rolos.toLocaleString("pt-BR")}
                     </td>
                     <td className="px-4 py-3 text-right">
-                      <DialogTrigger asChild>
-                        <Button
-                          variant="outline"
-                          size="sm"
-                          onClick={(e) => {
-                            e.stopPropagation()
-                            abrirModalPecas(item.empresa, item.pedido, null)
-                          }}
-                          className="gap-1"
-                        >
-                          <MoreHorizontal size={14} />
-                          Ver peças
-                        </Button>
-                      </DialogTrigger>
+                      <Button
+                        variant="outline"
+                        size="sm"
+                        onClick={(e) => {
+                          e.stopPropagation()
+                          abrirModalPecas(item.empresa, item.pedido, null)
+                        }}
+                        className="gap-1"
+                      >
+                        <MoreHorizontal size={14} />
+                        Ver peças
+                      </Button>
+                    </td>
                     </td>
                   </tr>
                 ))}
@@ -491,9 +489,6 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
 
       {/* Modal de peças do romaneio */}
       <Dialog open={modalAberto} onOpenChange={setModalAberto}>
-        <DialogTrigger asChild>
-          <button type="button" style={{ display: "none" }} />
-        </DialogTrigger>
         <DialogContent className="max-w-2xl max-h-[80vh] overflow-y-auto">
           <DialogHeader>
             <DialogTitle>Peças do Romaneio</DialogTitle>
