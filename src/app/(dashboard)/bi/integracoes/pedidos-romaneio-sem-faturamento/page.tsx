@@ -48,8 +48,11 @@ interface PedidoDetalhe {
   empresa: string
   pedido: string
   cliente: string
+  razao_social: string
   romaneio: string
   valor_nota: number
+  data_pedido: string
+  data_romaneio: string
   metros: number
   qtde_rolos: number
 }
