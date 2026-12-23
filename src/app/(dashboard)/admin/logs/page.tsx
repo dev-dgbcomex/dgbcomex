@@ -27,15 +27,18 @@ const TIPO_BADGE: Record<string, string> = {
   INFO: "bg-blue-50 text-blue-700 border-blue-200 dark:bg-blue-950/40 dark:text-blue-400 dark:border-blue-900",
   AVISO:
     "bg-amber-50 text-amber-700 border-amber-200 dark:bg-amber-950/40 dark:text-amber-400 dark:border-amber-900",
+  COFRE:
+    "bg-indigo-50 text-indigo-700 border-indigo-200 dark:bg-indigo-950/40 dark:text-indigo-400 dark:border-indigo-900",
 }
 
 const TIPO_LABEL: Record<string, string> = {
   ERRO: "Erro",
   INFO: "Info",
   AVISO: "Aviso",
+  COFRE: "Cofre",
 }
 
-const TIPOS = ["", "ERRO", "INFO", "AVISO"]
+const TIPOS = ["", "ERRO", "INFO", "AVISO", "COFRE"]
 
 export default function LogsAuditoriaPage() {
   const pathname = usePathname()

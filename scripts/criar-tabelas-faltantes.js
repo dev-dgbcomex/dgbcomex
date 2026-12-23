@@ -292,6 +292,42 @@ const TABELAS = [
      select id, pedido_venda_id from crm_faturamentos where pedido_venda_id is not null
      on conflict do nothing`,
   ],
+  [
+    "contas_servicos",
+    `create table if not exists contas_servicos (
+       id serial primary key,
+       tipo varchar(40) not null default 'outro',
+       nome varchar(120) not null,
+       descricao text,
+       observacao text,
+       usuario varchar(255),
+       senha text,
+       secret text,
+       url varchar(500),
+       ativo boolean not null default true,
+       criado_por_id integer references usuarios(id) on delete set null,
+       criado_por_nome varchar(255),
+       atualizado_por_id integer references usuarios(id) on delete set null,
+       atualizado_por_nome varchar(255),
+       created_at timestamp default now(),
+       updated_at timestamp default now()
+     )`,
+    "create index if not exists idx_contas_servicos_tipo on contas_servicos (tipo)",
+  ],
+  [
+    "contas_servicos_links",
+    `create table if not exists contas_servicos_links (
+       id serial primary key,
+       conta_id integer not null references contas_servicos(id) on delete cascade,
+       titulo varchar(150) not null,
+       url text not null,
+       tipo varchar(30) not null default 'link',
+       observacao text,
+       created_at timestamp default now(),
+       updated_at timestamp default now()
+     )`,
+    "create index if not exists idx_contas_servicos_links_conta on contas_servicos_links (conta_id)",
+  ],
 ]
 
 /**

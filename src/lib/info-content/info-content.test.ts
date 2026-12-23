@@ -897,6 +897,36 @@ describe("getInfoContent", () => {
     expect(texto).toMatch(/ADMIN/)
     expect(texto).toMatch(/Proposta Vinculada/i)
   })
+
+  it("as telas do cofre de Contas de Serviços explicam criptografia, reautenticação e logs", () => {
+    const lista = getInfoContent("/admin/configuracoes/contas")
+    const nova = getInfoContent("/admin/configuracoes/contas/nova")
+    const detalhe = getInfoContent("/admin/configuracoes/contas/42")
+
+    expect(lista?.title).toBe("Contas de Serviços")
+    expect(nova).not.toBeNull()
+    expect(detalhe?.title).toBe("Detalhe da Conta de Serviço")
+
+    const texto = [lista, nova, detalhe]
+      .flatMap((item) => [
+        item?.description ?? "",
+        ...(item?.rules ?? []),
+        ...(item?.fields ?? []).map((f) => `${f.name}: ${f.desc}`),
+      ])
+      .join("\n")
+
+    expect(texto).toMatch(/ADMIN e SUDO/)
+    expect(texto).toMatch(/AES-256-GCM/)
+    expect(texto).toMatch(/nunca são retornados/)
+    expect(texto).toMatch(/senha de administrador/)
+    expect(texto).toMatch(/logs do cofre/)
+    expect(texto).toMatch(/COFRE/)
+    expect(texto).toMatch(/Simple Icons/)
+    expect(texto).toMatch(/Links e Arquivos/)
+    expect(texto).toMatch(/Descrição/)
+    expect(texto).toMatch(/Observação/)
+    expect(texto).toMatch(/Remover senha salva/)
+  })
 })
 
 describe("saudeProspeccaoInfo", () => {

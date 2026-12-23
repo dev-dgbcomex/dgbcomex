@@ -13,6 +13,7 @@ import {
   Layout,
   Bot,
   EyeOff,
+  KeyRound,
 } from "lucide-react"
 import { PageInfoButton } from "@/components/ui/page-info-button"
 
@@ -58,6 +59,13 @@ const modulos = [
     desc: "Escolher campos ocultos por cadastro e perfil",
     icon: EyeOff,
     color: "text-indigo-600 bg-indigo-50 dark:bg-indigo-950/50",
+  },
+  {
+    href: "/admin/configuracoes/contas",
+    label: "Contas de Serviços",
+    desc: "Cofre de contas e credenciais de serviços (Google, Microsoft, GitHub, Vercel...) com logs",
+    icon: KeyRound,
+    color: "text-rose-600 bg-rose-50 dark:bg-rose-950/50",
   },
   {
     href: "/admin/usuarios",

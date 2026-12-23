@@ -232,7 +232,7 @@ export const adminContent: Record<string, InfoContent> = {
       "Apenas usuários ADMIN e SUDO podem visualizar os logs.",
       "Os logs são somente leitura: não há como editar ou excluir um registro.",
       "O viewer lista os registros mais recentes primeiro (ordem decrescente por data).",
-      "É possível buscar por ação, descrição, entidade, entidade ID ou usuário, e filtrar por tipo (Erro, Info, Aviso).",
+      "É possível buscar por ação, descrição, entidade, entidade ID ou usuário, e filtrar por tipo (Erro, Info, Aviso, Cofre).",
     ],
   },
   "/admin/configuracoes/permissoes": {
@@ -243,6 +243,51 @@ export const adminContent: Record<string, InfoContent> = {
       "As permissões são do tipo CRUD (Criar, Ler, Atualizar, Deletar) por entidade.",
       "Permissões são aplicadas imediatamente após salvas.",
       "Apenas usuários SUDO podem configurar permissões.",
+    ],
+  },
+  "/admin/configuracoes/contas": {
+    title: "Contas de Serviços",
+    description:
+      "Cofre administrativo para cadastrar contas de serviços externos (Google, Microsoft, GitHub, Vercel, AWS, OpenAI e outros) com credenciais, descrição, observação, links para arquivos e trilha de auditoria.",
+    rules: [
+      "Apenas usuários ADMIN e SUDO têm acesso ao módulo; todas as rotas de API validam a sessão e o perfil.",
+      "Senhas e secrets são criptografados em repouso (AES-256-GCM) e nunca são retornados nas listagens ou no detalhe da conta.",
+      "Para revelar uma senha ou secret, o administrador precisa digitar a própria senha em um modal; o valor fica visível apenas até fechar o modal e não é gravado em cache.",
+      "Toda criação, edição, exclusão, revelação (sucesso ou falha) e alteração de links fica registrada nos logs do cofre (tipo COFRE), sem gravar o valor do segredo.",
+      "O logo oficial do serviço é exibido automaticamente a partir do tipo escolhido (Simple Icons); serviços sem logo usam um ícone genérico.",
+      "O campo de usuário/email e a URL do serviço são visíveis; apenas senha, secret/token e códigos 2FA são protegidos.",
+    ],
+    fields: [
+      { name: "Serviço", desc: "Tipo de serviço (Google, Microsoft, GitHub, Vercel, AWS, Azure, Cloudflare, DigitalOcean, OpenAI, Meta ou Outro)" },
+      { name: "Nome da conta", desc: "Identificador amigável da conta (obrigatório)" },
+      { name: "Usuário / Email", desc: "Login ou email usado para acessar o serviço" },
+      { name: "Senha", desc: "Senha da conta, criptografada e revelada somente após confirmar a senha do administrador" },
+      { name: "Secret / Token / 2FA", desc: "Chave API, token ou código 2FA, protegido da mesma forma que a senha" },
+      { name: "URL do serviço", desc: "Endereço de acesso ao serviço (http:// ou https://)" },
+      { name: "Descrição", desc: "Finalidade da conta" },
+      { name: "Observação", desc: "Notas internas, titular, recuperação e cuidados" },
+      { name: "Ativo", desc: "Indica se a conta está em uso" },
+      { name: "Links e Arquivos", desc: "Referências para pastas, documentos, repositórios ou arquivos vinculados à conta" },
+    ],
+  },
+  "/admin/configuracoes/contas/nova": {
+    title: "Nova Conta de Serviço",
+    description: "Cadastro de uma nova conta no cofre de serviços administrativos.",
+    rules: [
+      "O nome da conta é obrigatório; os demais campos são opcionais.",
+      "Senha e secret são criptografados antes de gravar no banco.",
+      "O cadastro é registrado nos logs do cofre com o nome do administrador responsável.",
+    ],
+  },
+  "/admin/configuracoes/contas/[id]": {
+    title: "Detalhe da Conta de Serviço",
+    description:
+      "Consulta e edição dos dados da conta, revelação protegida de credenciais, gestão de links e histórico de auditoria.",
+    rules: [
+      "Senha e secret aparecem mascarados; para revelar, digite sua própria senha de administrador no modal.",
+      "Ao editar, deixe senha e secret em branco para manter os valores atuais; use 'Remover senha salva' ou 'Remover secret salvo' para apagá-los.",
+      "Cada revelação (permitida ou negada) é registrada nos logs do cofre, sem incluir o valor revelado.",
+      "Links vinculados à conta podem ser criados, editados e excluídos; excluir a conta remove também seus links.",
     ],
   },
 }

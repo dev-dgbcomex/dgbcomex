@@ -498,6 +498,22 @@ export const searchRegistry: SearchItem[] = [
     module: "Administrativo",
   },
   {
+    id: "admin-contas-servicos",
+    label: "Contas de Serviços",
+    keywords: ["cofre", "senha", "credenciais", "contas", "google", "microsoft", "github", "vercel", "admin", "configuracao"],
+    href: "/admin/configuracoes/contas",
+    description: "Cofre de contas e credenciais de serviços com revelação protegida e logs",
+    module: "Administrativo",
+  },
+  {
+    id: "admin-contas-servicos-nova",
+    label: "Nova Conta de Serviço",
+    keywords: ["cofre", "nova", "conta", "credenciais", "senha", "admin", "configuracao"],
+    href: "/admin/configuracoes/contas/nova",
+    description: "Cadastro de nova conta de serviço no cofre",
+    module: "Administrativo",
+  },
+  {
     id: "admin-status",
     label: "Status",
     keywords: ["status", "admin", "configuracao", "tipo"],
