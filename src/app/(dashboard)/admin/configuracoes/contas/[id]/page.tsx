@@ -9,6 +9,7 @@ import {
   ExternalLink,
   Eye,
   EyeOff,
+  Globe,
   KeyRound,
   Loader2,
   Pencil,
@@ -17,7 +18,7 @@ import {
 } from "lucide-react"
 import { InfoButton } from "@/components/ui/info-button"
 import { getInfoContent } from "@/lib/info-content"
-import { SERVICOS, type ContaServicoDTO } from "@/lib/contas-servicos"
+import { ehUrlClicavel, SERVICOS, type ContaServicoDTO } from "@/lib/contas-servicos"
 import type { ContaServicoLink } from "@/lib/db/schema/contas-servicos"
 import { ServicoLogo } from "../components/servico-logo"
 import { ContaForm } from "../components/conta-form"
@@ -197,15 +198,32 @@ export default function DetalheContaServicoPage() {
           </div>
 
           {conta.url && (
-            <a
-              href={conta.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
-            >
-              Abrir site do serviço
-              <ExternalLink size={12} />
-            </a>
+            <div className="flex flex-wrap items-center gap-2 text-sm">
+              <Globe size={15} className="text-slate-400" />
+              <span className="text-slate-500">Endereço:</span>
+              <code className="break-all rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                {conta.url}
+              </code>
+              {ehUrlClicavel(conta.url) && (
+                <a
+                  href={conta.url}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-xs font-medium text-indigo-600 hover:underline dark:text-indigo-400"
+                >
+                  Abrir site do serviço
+                  <ExternalLink size={12} />
+                </a>
+              )}
+            </div>
+          )}
+          {conta.porta != null && (
+            <div className="flex items-center gap-2 text-sm">
+              <span className="text-slate-500">Porta:</span>
+              <code className="rounded bg-slate-100 dark:bg-slate-800 px-2 py-0.5 font-mono text-xs text-slate-700 dark:text-slate-300">
+                {conta.porta}
+              </code>
+            </div>
           )}
           <p className="text-[11px] text-slate-500">
             Para revelar qualquer segredo é exigida sua senha de administrador; cada revelação fica

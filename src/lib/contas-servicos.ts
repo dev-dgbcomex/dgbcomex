@@ -42,7 +42,14 @@ export const SERVICOS: Record<string, EntradaServico> = {
     categoria: "servico",
     icone: "Globe",
     logoUrl:
-      "https://cdn.brandfetch.io/domain/locaweb.com.br/fallback/lettermark/theme/light/h/400/w/400/logo?c=1bfwsmEH20zzEfSNTed",
+      "https://cdn.brandfetch.io/domain/locaweb.com.br/fallback/lettermark/theme/dark/h/400/w/400/logo?c=1bfwsmEH20zzEfSNTed",
+  },
+  registrobr: {
+    label: "Registro.br",
+    slug: null,
+    categoria: "servico",
+    icone: "Globe",
+    logoUrl: "https://cdn.brandfetch.io/domain/registro.br/logo/icon?c=1bfwsmEH20zzEfSNTed",
   },
   ftp: { label: "FTP", slug: null, categoria: "servico", icone: "FolderOpen" },
 
@@ -122,16 +129,39 @@ export const LABEL_TIPO_LINK: Record<TipoLink, string> = {
   outro: "Outro",
 }
 
+const ESQUEMAS_BLOQUEADOS = /^(javascript|data|vbscript|file|blob):/i
+const ESQUEMA_CLICAVEL = /^(https?|ftps?):\/\//i
+
+export function ehUrlClicavel(valor: string | null | undefined): boolean {
+  return Boolean(valor && ESQUEMA_CLICAVEL.test(valor))
+}
+
 export const urlOpcional = z
   .string()
   .trim()
-  .max(500, "URL muito longa")
+  .max(500, "Endereço muito longo")
   .optional()
   .nullable()
   .refine(
-    (v) => !v || /^(https?|ftps?):\/\//i.test(v),
-    "URL inválida (use http://, https://, ftp:// ou ftps://)"
+    (v) => !v || (!/[\s<>"']/.test(v) && !ESQUEMAS_BLOQUEADOS.test(v)),
+    "Endereço inválido (informe host, IP ou URL como https://, mqtt://, ftp://, ssh://)"
   )
+
+export const portaOpcional = z.preprocess(
+  (v) => {
+    if (v === "" || v === null || v === undefined) return null
+    if (typeof v === "number") return v
+    if (typeof v === "string" && /^\d+$/.test(v.trim())) return Number(v.trim())
+    return v
+  },
+  z
+    .number()
+    .int("Porta inválida")
+    .min(1, "Porta deve estar entre 1 e 65535")
+    .max(65535, "Porta deve estar entre 1 e 65535")
+    .nullable()
+    .optional()
+)
 
 export const contaServicoSchema = z.object({
   tipo: z.enum(TIPOS_SERVICO).default("outro"),
@@ -142,6 +172,7 @@ export const contaServicoSchema = z.object({
   senha: z.string().max(1000, "Senha muito longa").optional().nullable(),
   secret: z.string().max(2000, "Secret muito longo").optional().nullable(),
   url: urlOpcional,
+  porta: portaOpcional,
   ativo: z.boolean().default(true),
 })
 
@@ -177,6 +208,7 @@ export function serializarConta(conta: ContaServico) {
     temSenha: Boolean(conta.senha),
     temSecret: Boolean(conta.secret),
     url: conta.url,
+    porta: conta.porta,
     ativo: conta.ativo,
     criadoPorId: conta.criadoPorId,
     criadoPorNome: conta.criadoPorNome,

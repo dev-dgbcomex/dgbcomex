@@ -22,6 +22,7 @@ export const contasServicos = pgTable(
     senha: text("senha"),
     secret: text("secret"),
     url: varchar("url", { length: 500 }),
+    porta: integer("porta"),
     ativo: boolean("ativo").notNull().default(true),
     criadoPorId: integer("criado_por_id").references(() => usuarios.id, { onDelete: "set null" }),
     criadoPorNome: varchar("criado_por_nome", { length: 255 }),

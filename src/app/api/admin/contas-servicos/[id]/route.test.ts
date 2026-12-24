@@ -40,6 +40,7 @@ const contaRow = {
   senha: "enc:ghp_antiga",
   secret: "enc:totp_antigo",
   url: "https://github.com",
+  porta: 22,
   ativo: true,
   criadoPorId: 7,
   criadoPorNome: "Tiago",
@@ -98,6 +99,7 @@ describe("GET/PUT/DELETE /api/admin/contas-servicos/[id]", () => {
     expect(valores).not.toHaveProperty("senha")
     expect(valores).not.toHaveProperty("secret")
     expect(valores.descricao).toBe("Novo texto")
+    expect(valores).not.toHaveProperty("porta")
     expect(registrarLog).toHaveBeenCalledWith(expect.objectContaining({ acao: "editar" }))
   })
 
@@ -108,6 +110,19 @@ describe("GET/PUT/DELETE /api/admin/contas-servicos/[id]", () => {
     const valores = builder.set.mock.calls[0][0] as Record<string, unknown>
     expect(valores.senha).toBe("enc:novaSenha")
     expect(valores.secret).toBeNull()
+  })
+
+  it("atualiza endereço livre e porta, inclusive limpando a porta", async () => {
+    const builder = createQueryBuilder([{ ...contaRow, url: "192.168.1.10", porta: null }])
+    vi.mocked(db.update).mockReturnValue(builder)
+    const res = await PUT(
+      req("PUT", { url: "192.168.1.10", porta: "" }),
+      { params }
+    )
+    expect(res.status).toBe(200)
+    expect(builder.set.mock.calls[0][0]).toMatchObject({ url: "192.168.1.10", porta: null })
+    const data = await res.json()
+    expect(data.porta).toBeNull()
   })
 
   it("exclui conta e registra log sem segredos", async () => {

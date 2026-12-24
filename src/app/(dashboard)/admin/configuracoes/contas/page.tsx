@@ -64,6 +64,8 @@ export default function ContasServicosPage() {
       c.observacao ?? "",
       c.tipo,
       SERVICOS[c.tipo]?.label ?? "",
+      c.url ?? "",
+      c.porta != null ? String(c.porta) : "",
     ]
       .join(" ")
       .toLowerCase()
@@ -222,6 +224,13 @@ export default function ContasServicosPage() {
               {conta.usuario && (
                 <p className="mt-3 truncate text-xs text-slate-600 dark:text-slate-400">
                   {conta.usuario}
+                </p>
+              )}
+              {(conta.url || conta.porta != null) && (
+                <p className="mt-1 truncate font-mono text-[11px] text-slate-400">
+                  {[conta.url, conta.porta != null ? `porta ${conta.porta}` : ""]
+                    .filter(Boolean)
+                    .join(" · ")}
                 </p>
               )}
               {conta.descricao && (

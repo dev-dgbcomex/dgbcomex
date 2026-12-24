@@ -64,6 +64,7 @@ export async function PUT(req: NextRequest, { params }: { params: Promise<{ id: 
     if (d.observacao !== undefined) valores.observacao = d.observacao || null
     if (d.usuario !== undefined) valores.usuario = d.usuario || null
     if (d.url !== undefined) valores.url = d.url || null
+    if (d.porta !== undefined) valores.porta = d.porta ?? null
     if (d.ativo !== undefined) valores.ativo = d.ativo
     if ("senha" in d) valores.senha = d.senha ? encrypt(d.senha) : null
     if ("secret" in d) valores.secret = d.secret ? encrypt(d.secret) : null

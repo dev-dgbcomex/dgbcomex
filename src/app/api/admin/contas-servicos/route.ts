@@ -43,6 +43,7 @@ export async function POST(req: NextRequest) {
         senha: d.senha ? encrypt(d.senha) : null,
         secret: d.secret ? encrypt(d.secret) : null,
         url: d.url || null,
+        porta: d.porta ?? null,
         ativo: d.ativo,
         criadoPorId: Number(auth.session.user.id) || null,
         criadoPorNome: auth.session.user.name ?? null,

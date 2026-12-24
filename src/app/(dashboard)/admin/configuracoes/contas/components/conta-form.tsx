@@ -21,6 +21,7 @@ const VAZIO = {
   nome: "",
   usuario: "",
   url: "",
+  porta: "",
   descricao: "",
   observacao: "",
   senha: "",
@@ -44,6 +45,7 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
         nome: conta.nome,
         usuario: conta.usuario ?? "",
         url: conta.url ?? "",
+        porta: conta.porta != null ? String(conta.porta) : "",
         descricao: conta.descricao ?? "",
         observacao: conta.observacao ?? "",
         senha: "",
@@ -67,6 +69,11 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
       toast.error("Informe o nome da conta")
       return
     }
+    const portaTexto = form.porta.trim()
+    if (portaTexto && (!/^\d+$/.test(portaTexto) || Number(portaTexto) > 65535)) {
+      toast.error("Porta inválida (use um número de 1 a 65535)")
+      return
+    }
     setSalvando(true)
     try {
       const payload: Record<string, unknown> = {
@@ -74,6 +81,7 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
         nome: form.nome.trim(),
         usuario: form.usuario.trim() || null,
         url: form.url.trim() || null,
+        porta: portaTexto ? Number(portaTexto) : null,
         descricao: form.descricao.trim() || null,
         observacao: form.observacao.trim() || null,
         ativo: form.ativo,
@@ -246,21 +254,43 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
         </div>
       </div>
 
-      <div>
-        <label
-          htmlFor="conta-url"
-          className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
-        >
-          URL / Endereço de acesso
-        </label>
-        <input
-          id="conta-url"
-          type="url"
-          value={form.url}
-          onChange={(e) => atualizar("url", e.target.value)}
-          placeholder="https://accounts.google.com ou http://192.168.1.1"
-          className={CAMPO_CLASSE}
-        />
+      <div className="grid grid-cols-1 sm:grid-cols-[1fr_150px] gap-4">
+        <div>
+          <label
+            htmlFor="conta-url"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            URL / Endereço de acesso
+          </label>
+          <input
+            id="conta-url"
+            type="text"
+            value={form.url}
+            onChange={(e) => atualizar("url", e.target.value)}
+            placeholder="https://accounts.google.com, 192.168.1.1, mqtt://broker ou ssh://servidor"
+            maxLength={500}
+            className={CAMPO_CLASSE}
+          />
+        </div>
+        <div>
+          <label
+            htmlFor="conta-porta"
+            className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
+          >
+            Porta
+          </label>
+          <input
+            id="conta-porta"
+            type="number"
+            inputMode="numeric"
+            min={1}
+            max={65535}
+            value={form.porta}
+            onChange={(e) => atualizar("porta", e.target.value)}
+            placeholder="Ex.: 1883"
+            className={CAMPO_CLASSE}
+          />
+        </div>
       </div>
 
       <div>

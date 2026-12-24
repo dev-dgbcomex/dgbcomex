@@ -38,6 +38,7 @@ const contaRow = {
   senha: "enc:segredo123",
   secret: "enc:token2fa",
   url: "https://accounts.google.com",
+  porta: 443,
   ativo: true,
   criadoPorId: 7,
   criadoPorNome: "Tiago",
@@ -73,6 +74,7 @@ describe("GET/POST /api/admin/contas-servicos", () => {
     expect(data[0].secret).toBeNull()
     expect(data[0].temSenha).toBe(true)
     expect(data[0].temSecret).toBe(true)
+    expect(data[0].porta).toBe(443)
     expect(JSON.stringify(data)).not.toContain("segredo123")
   })
 
@@ -102,6 +104,26 @@ describe("GET/POST /api/admin/contas-servicos", () => {
     expect(data.senha).toBeNull()
     expect(data.secret).toBeNull()
     expect(JSON.stringify(data)).not.toContain("segredo123")
+  })
+
+  it("salva endereço livre e porta sem esquema obrigatório", async () => {
+    const builder = createQueryBuilder([{ ...contaRow, url: "mqtt://broker.local", porta: 1883 }])
+    vi.mocked(db.insert).mockReturnValue(builder)
+    const res = await POST(
+      req({
+        tipo: "servidor",
+        nome: "Broker MQTT",
+        url: "mqtt://broker.local",
+        porta: 1883,
+      })
+    )
+    expect(res.status).toBe(201)
+    expect(builder.values.mock.calls[0][0]).toMatchObject({
+      url: "mqtt://broker.local",
+      porta: 1883,
+    })
+    const data = await res.json()
+    expect(data.porta).toBe(1883)
   })
 
   it("valida payload inválido", async () => {

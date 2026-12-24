@@ -25,6 +25,8 @@ describe("Nova Conta de Serviço", () => {
     expect(screen.getByLabelText(/Usuário \/ Email/)).toBeTruthy()
     expect(screen.getByLabelText(/^Senha/)).toBeTruthy()
     expect(screen.getByLabelText(/Secret/)).toBeTruthy()
+    expect(screen.getByLabelText("URL / Endereço de acesso")).toBeTruthy()
+    expect(screen.getByLabelText("Porta")).toBeTruthy()
     expect(screen.getByLabelText("Descrição")).toBeTruthy()
     expect(screen.getByLabelText("Observação")).toBeTruthy()
     expect(screen.getByText(/criptografados antes de serem salvos/)).toBeTruthy()
@@ -82,8 +84,46 @@ describe("Nova Conta de Serviço", () => {
     })
   })
 
+  it("aceita endereço sem esquema e porta para MQTT/SSH", async () => {
+    renderPage(<NovaContaServicoPage />)
+    fireEvent.change(screen.getByLabelText("Serviço ou equipamento"), {
+      target: { value: "servidor" },
+    })
+    fireEvent.change(screen.getByLabelText(/Nome da conta/), {
+      target: { value: "Broker MQTT" },
+    })
+    fireEvent.change(screen.getByLabelText("URL / Endereço de acesso"), {
+      target: { value: "mqtt://broker.local" },
+    })
+    fireEvent.change(screen.getByLabelText("Porta"), { target: { value: "1883" } })
+    fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!)
+
+    await waitFor(() => {
+      expect(navMock.router.push).toHaveBeenCalledWith("/admin/configuracoes/contas/9")
+    })
+    const call = fetchMock.calls.find((c) => c.method === "POST")
+    expect(call?.body).toMatchObject({
+      tipo: "servidor",
+      nome: "Broker MQTT",
+      url: "mqtt://broker.local",
+      porta: 1883,
+    })
+  })
+
+  it("rejeita porta fora da faixa permitida", async () => {
+    renderPage(<NovaContaServicoPage />)
+    fireEvent.change(screen.getByLabelText(/Nome da conta/), {
+      target: { value: "Servidor" },
+    })
+    fireEvent.change(screen.getByLabelText("Porta"), { target: { value: "70000" } })
+    fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!)
+    expect(toastMock.error).toHaveBeenCalledWith("Porta inválida (use um número de 1 a 65535)")
+    expect(fetchMock.calls.some((c) => c.method === "POST")).toBe(false)
+  })
+
   it.each([
     ["locaweb", "Hospedagem Locaweb", "https://central.locaweb.com.br"],
+    ["registrobr", "Domínios Registro.br", "https://registro.br"],
     ["ftp", "FTP do site", "ftp://ftp.empresa.com.br"],
     ["instagram", "Instagram da empresa", "https://instagram.com/empresa"],
   ])("cadastra tipo %s no cofre", async (tipo, nome, url) => {

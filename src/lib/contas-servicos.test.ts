@@ -4,6 +4,7 @@ import {
   categoriaParaTipo,
   contaServicoLinkSchema,
   contaServicoSchema,
+  ehUrlClicavel,
   iconeParaTipo,
   logoUrlParaTipo,
   revelarCampoSchema,
@@ -24,6 +25,7 @@ function contaFake(overrides: Partial<ContaServico> = {}): ContaServico {
     senha: "enc:super-secreta",
     secret: "enc:token-2fa",
     url: "https://accounts.google.com",
+    porta: 443,
     ativo: true,
     criadoPorId: 1,
     criadoPorNome: "Tiago",
@@ -44,6 +46,8 @@ describe("contas-servicos", () => {
     expect(logoUrlParaTipo("x")).toBe("https://cdn.simpleicons.org/x")
     expect(logoUrlParaTipo("linkedin")).toContain("linkedin.svg")
     expect(logoUrlParaTipo("locaweb")).toContain("locaweb.com.br")
+    expect(logoUrlParaTipo("locaweb")).toContain("theme/dark")
+    expect(logoUrlParaTipo("registrobr")).toContain("registro.br")
     expect(logoUrlParaTipo("mikrotik")).toBe("https://cdn.simpleicons.org/mikrotik")
     expect(logoUrlParaTipo("cisco")).toBe("https://cdn.simpleicons.org/cisco")
     expect(logoUrlParaTipo("ftp")).toBeNull()
@@ -63,6 +67,7 @@ describe("contas-servicos", () => {
     ])
     expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("cloudflare")
     expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("locaweb")
+    expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("registrobr")
     expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("ftp")
     for (const tipo of [
       "instagram",
@@ -86,6 +91,7 @@ describe("contas-servicos", () => {
     expect(categoriaParaTipo("mikrotik")).toBe("fabricante")
     expect(categoriaParaTipo("instagram")).toBe("social")
     expect(categoriaParaTipo("locaweb")).toBe("servico")
+    expect(categoriaParaTipo("registrobr")).toBe("servico")
     expect(categoriaParaTipo("google")).toBe("servico")
     expect(categoriaParaTipo("desconhecido")).toBe("outro")
     expect(iconeParaTipo("ftp")).toBe("FolderOpen")
@@ -96,6 +102,7 @@ describe("contas-servicos", () => {
     expect(iconeParaTipo("dvd")).toBe("Disc3")
     expect(iconeParaTipo("outro")).toBe("KeyRound")
     expect(SERVICOS.locaweb.label).toBe("Locaweb")
+    expect(SERVICOS.registrobr.label).toBe("Registro.br")
     expect(SERVICOS.ftp.label).toBe("FTP")
     expect(SERVICOS.cloudflare.label).toBe("Cloudflare")
     expect(SERVICOS.instagram.label).toBe("Instagram")
@@ -111,6 +118,7 @@ describe("contas-servicos", () => {
       "dvd",
       "mikrotik",
       "locaweb",
+      "registrobr",
       "ftp",
       "cloudflare",
       "instagram",
@@ -124,6 +132,7 @@ describe("contas-servicos", () => {
     expect(dto.categoria).toBe("equipamento")
     expect(dto.logoUrl).toBeNull()
     expect(dto.senha).toBeNull()
+    expect(dto.porta).toBe(443)
     expect(JSON.stringify(dto)).not.toContain("super-secreta")
   })
 
@@ -140,19 +149,51 @@ describe("contas-servicos", () => {
     expect(json).not.toContain("enc:")
   })
 
-  it("valida campos obrigatórios e URL opcional", () => {
+  it("valida campos obrigatórios e endereço livre sem exigir esquema", () => {
     expect(contaServicoSchema.safeParse({ nome: "GitHub" }).success).toBe(true)
     expect(contaServicoSchema.safeParse({ nome: "" }).success).toBe(false)
-    expect(contaServicoSchema.safeParse({ nome: "X", url: "javascript:alert(1)" }).success).toBe(
-      false
-    )
-    expect(contaServicoSchema.safeParse({ nome: "X", url: "https://github.com" }).success).toBe(
-      true
-    )
-    expect(contaServicoSchema.safeParse({ nome: "X", url: "ftp://ftp.empresa.com.br" }).success).toBe(
-      true
-    )
+    for (const bloqueado of [
+      "javascript:alert(1)",
+      "data:text/html,<script>",
+      "vbscript:msgbox(1)",
+      "file:///etc/passwd",
+    ]) {
+      expect(contaServicoSchema.safeParse({ nome: "X", url: bloqueado }).success).toBe(false)
+    }
+    for (const endereco of [
+      "https://github.com",
+      "http://192.168.1.1",
+      "ftp://ftp.empresa.com.br",
+      "mqtt://broker.local",
+      "ssh://admin@192.168.1.10",
+      "192.168.1.1",
+      "router.local",
+      "broker.local:1883",
+    ]) {
+      expect(contaServicoSchema.safeParse({ nome: "X", url: endereco }).success).toBe(true)
+    }
     expect(contaServicoSchema.safeParse({ nome: "X", tipo: "inexistente" }).success).toBe(false)
+    expect(ehUrlClicavel("https://github.com")).toBe(true)
+    expect(ehUrlClicavel("ftp://ftp.empresa.com.br")).toBe(true)
+    expect(ehUrlClicavel("mqtt://broker.local")).toBe(false)
+    expect(ehUrlClicavel("192.168.1.1")).toBe(false)
+    expect(ehUrlClicavel(null)).toBe(false)
+  })
+
+  it("valida porta opcional de 1 a 65535", () => {
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: 1883 }).success).toBe(true)
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: "1883" })).toMatchObject({
+      success: true,
+      data: { porta: 1883 },
+    })
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: "" })).toMatchObject({
+      success: true,
+      data: { porta: null },
+    })
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: null }).success).toBe(true)
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: 0 }).success).toBe(false)
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: 65536 }).success).toBe(false)
+    expect(contaServicoSchema.safeParse({ nome: "Broker", porta: "abc" }).success).toBe(false)
   })
 
   it("valida payload de revelação e de link", () => {

@@ -1821,6 +1821,7 @@ async function migrate() {
     // Tabelas que faltavam no banco: mesmo SQL do criar-tabelas-faltantes.js, que e
     // quem tem a lista commentada. A comparacao das 123 tabelas do schema com o
     // information_schema mostrou 8 ausentes: o banco so tinha o que o migrate.js criou.
+    await sql`ALTER TABLE public.contas_servicos ADD COLUMN IF NOT EXISTS porta integer`
     await criarTabelas(process.env.DATABASE_URL)
 
     await sql`CREATE UNIQUE INDEX IF NOT EXISTS clientes_cnpj_normalizado_unique ON public.clientes (regexp_replace(cnpj, '\\D', '', 'g'))`

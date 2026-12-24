@@ -304,6 +304,7 @@ const TABELAS = [
        senha text,
        secret text,
        url varchar(500),
+       porta integer,
        ativo boolean not null default true,
        criado_por_id integer references usuarios(id) on delete set null,
        criado_por_nome varchar(255),

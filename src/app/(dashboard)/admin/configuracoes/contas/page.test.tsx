@@ -17,6 +17,7 @@ const contas = [
     temSenha: true,
     temSecret: true,
     url: "https://accounts.google.com",
+    porta: 443,
     ativo: true,
     logoUrl: "https://cdn.simpleicons.org/google",
   },
@@ -46,7 +47,8 @@ const contas = [
     secret: null,
     temSenha: true,
     temSecret: false,
-    url: "http://192.168.1.1",
+    url: "mqtt://192.168.1.1",
+    porta: 1883,
     ativo: true,
     logoUrl: null,
   },
@@ -74,6 +76,7 @@ describe("Contas de Serviços — listagem", () => {
     expect(screen.getByRole("link", { name: /Nova Conta/ }).getAttribute("href")).toBe(
       "/admin/configuracoes/contas/nova"
     )
+    expect(screen.getByText(/mqtt:\/\/192\.168\.1\.1 · porta 1883/)).toBeTruthy()
   })
 
   it("filtra contas pela busca", async () => {
@@ -82,6 +85,10 @@ describe("Contas de Serviços — listagem", () => {
     fireEvent.change(screen.getByLabelText("Buscar contas"), { target: { value: "GitHub" } })
     expect(screen.queryByText("Google principal")).toBeNull()
     expect(screen.getByText("GitHub da empresa")).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText("Buscar contas"), { target: { value: "1883" } })
+    expect(screen.queryByText("GitHub da empresa")).toBeNull()
+    expect(screen.getByText("Router da matriz")).toBeTruthy()
   })
 
   it("exibe equipamentos com ícone próprio e filtra por tipo", async () => {

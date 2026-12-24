@@ -16,6 +16,7 @@ const conta = {
   temSenha: true,
   temSecret: true,
   url: "https://accounts.google.com",
+  porta: 443,
   ativo: true,
   criadoPorId: 7,
   criadoPorNome: "Tiago",
@@ -69,7 +70,27 @@ describe("Detalhe da Conta de Serviço", () => {
     expect(screen.getByText("Conta de serviços")).toBeTruthy()
     expect(screen.getByText("Titular Tiago")).toBeTruthy()
     expect(screen.getByText("Drive de documentos")).toBeTruthy()
+    expect(screen.getByText("https://accounts.google.com")).toBeTruthy()
+    expect(screen.getByRole("link", { name: /Abrir site do serviço/ })).toBeTruthy()
+    expect(screen.getByText("443")).toBeTruthy()
     expect(screen.getAllByText("Logs do Cofre").length).toBeGreaterThan(0)
+  })
+
+  it("exibe endereço MQTT sem virar link e sua porta", async () => {
+    fetchMock = createFetchMock(({ method, url }) => {
+      if (method === "GET" && url === "/api/admin/contas-servicos/3") {
+        return { json: { ...conta, url: "mqtt://192.168.1.10", porta: 1883 } }
+      }
+      if (method === "GET" && url.startsWith("/api/admin/logs")) return { json: { itens: [] } }
+      return { status: 404, json: { error: "Rota não mockada" } }
+    })
+    vi.stubGlobal("fetch", fetchMock.fn)
+
+    renderPage(<DetalheContaServicoPage />)
+    await screen.findByRole("heading", { name: "Google principal" })
+    expect(screen.getByText("mqtt://192.168.1.10")).toBeTruthy()
+    expect(screen.getByText("1883")).toBeTruthy()
+    expect(screen.queryByRole("link", { name: /Abrir site do serviço/ })).toBeNull()
   })
 
   it("exige senha do administrador e exibe valor revelado somente no modal", async () => {
@@ -126,13 +147,14 @@ describe("Detalhe da Conta de Serviço", () => {
     await screen.findByRole("heading", { name: "Google principal" })
     fireEvent.click(screen.getByRole("button", { name: "Editar" }))
     fireEvent.change(screen.getByLabelText("Descrição"), { target: { value: "Novo texto" } })
+    fireEvent.change(screen.getByLabelText("Porta"), { target: { value: "8443" } })
     fireEvent.submit(screen.getByRole("button", { name: "Salvar alterações" }).closest("form")!)
 
     await waitFor(() => {
       expect(toastMock.success).toHaveBeenCalledWith("Conta atualizada")
     })
     const call = fetchMock.calls.find((c) => c.method === "PUT")
-    expect(call?.body).toMatchObject({ descricao: "Novo texto" })
+    expect(call?.body).toMatchObject({ descricao: "Novo texto", porta: 8443 })
     expect(call?.body).not.toHaveProperty("senha")
     expect(call?.body).not.toHaveProperty("secret")
   })

@@ -1554,6 +1554,7 @@ CREATE TABLE IF NOT EXISTS public.contas_servicos (
   senha text,
   secret text,
   url varchar(500),
+  porta integer,
   ativo boolean NOT NULL DEFAULT true,
   criado_por_id integer REFERENCES public.usuarios(id) ON DELETE SET NULL,
   criado_por_nome varchar(255),
