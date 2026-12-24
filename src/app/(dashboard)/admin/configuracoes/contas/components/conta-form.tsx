@@ -3,7 +3,11 @@
 import { useEffect, useState, type FormEvent } from "react"
 import { Loader2, Save, Trash2 } from "lucide-react"
 import { toast } from "sonner"
-import { SERVICOS, type ContaServicoDTO } from "@/lib/contas-servicos"
+import {
+  CATEGORIAS_CONTA,
+  servicosPorCategoria,
+  type ContaServicoDTO,
+} from "@/lib/contas-servicos"
 import { ServicoLogo } from "./servico-logo"
 
 interface ContaFormProps {
@@ -115,7 +119,7 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
             htmlFor="conta-tipo"
             className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
           >
-            Serviço
+            Serviço ou equipamento
           </label>
           <select
             id="conta-tipo"
@@ -123,10 +127,14 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
             onChange={(e) => atualizar("tipo", e.target.value)}
             className={CAMPO_CLASSE}
           >
-            {Object.entries(SERVICOS).map(([key, item]) => (
-              <option key={key} value={key}>
-                {item.label}
-              </option>
+            {CATEGORIAS_CONTA.map((categoria) => (
+              <optgroup key={categoria.id} label={categoria.label}>
+                {servicosPorCategoria(categoria.id).map(([key, item]) => (
+                  <option key={key} value={key}>
+                    {item.label}
+                  </option>
+                ))}
+              </optgroup>
             ))}
           </select>
         </div>
@@ -145,7 +153,7 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
             id="conta-nome"
             value={form.nome}
             onChange={(e) => atualizar("nome", e.target.value)}
-            placeholder="Ex.: Google principal"
+            placeholder="Ex.: Google principal ou Router da matriz"
             required
             maxLength={120}
             className={CAMPO_CLASSE}
@@ -243,14 +251,14 @@ export function ContaForm({ conta, onSalvo, onCancelar }: ContaFormProps) {
           htmlFor="conta-url"
           className="mb-1.5 block text-sm font-medium text-slate-700 dark:text-slate-300"
         >
-          URL do serviço
+          URL / Endereço de acesso
         </label>
         <input
           id="conta-url"
           type="url"
           value={form.url}
           onChange={(e) => atualizar("url", e.target.value)}
-          placeholder="https://accounts.google.com"
+          placeholder="https://accounts.google.com ou http://192.168.1.1"
           className={CAMPO_CLASSE}
         />
       </div>

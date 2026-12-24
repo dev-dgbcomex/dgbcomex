@@ -18,7 +18,12 @@ import {
 import { InfoButton } from "@/components/ui/info-button"
 import { ConfirmModal } from "@/components/ui/confirm-modal"
 import { getInfoContent } from "@/lib/info-content"
-import { SERVICOS, type ContaServicoDTO } from "@/lib/contas-servicos"
+import {
+  CATEGORIAS_CONTA,
+  SERVICOS,
+  servicosPorCategoria,
+  type ContaServicoDTO,
+} from "@/lib/contas-servicos"
 import { ServicoLogo } from "./components/servico-logo"
 import { CofreLogsCard } from "./components/cofre-logs-card"
 
@@ -52,7 +57,14 @@ export default function ContasServicosPage() {
     if (tipo && c.tipo !== tipo) return false
     if (!busca.trim()) return true
     const termo = busca.toLowerCase()
-    return [c.nome, c.usuario ?? "", c.descricao ?? "", c.observacao ?? "", c.tipo]
+    return [
+      c.nome,
+      c.usuario ?? "",
+      c.descricao ?? "",
+      c.observacao ?? "",
+      c.tipo,
+      SERVICOS[c.tipo]?.label ?? "",
+    ]
       .join(" ")
       .toLowerCase()
       .includes(termo)
@@ -99,7 +111,7 @@ export default function ContasServicosPage() {
               {info && <InfoButton content={info} />}
             </div>
             <p className="text-sm text-slate-500 mt-0.5">
-              Cofre de credenciais administrativas — acesso restrito a administradores
+              Cofre de credenciais de serviços e equipamentos — acesso restrito a administradores
             </p>
           </div>
         </div>
@@ -129,14 +141,18 @@ export default function ContasServicosPage() {
         <select
           value={tipo}
           onChange={(e) => setTipo(e.target.value)}
-          aria-label="Filtrar por serviço"
+          aria-label="Filtrar por serviço ou equipamento"
           className="h-9 rounded-lg border border-slate-200 dark:border-slate-800 bg-white dark:bg-slate-900 px-3 text-sm outline-none focus:border-indigo-500"
         >
-          <option value="">Todos os serviços</option>
-          {Object.entries(SERVICOS).map(([key, s]) => (
-            <option key={key} value={key}>
-              {s.label}
-            </option>
+          <option value="">Todos os serviços e equipamentos</option>
+          {CATEGORIAS_CONTA.map((categoria) => (
+            <optgroup key={categoria.id} label={categoria.label}>
+              {servicosPorCategoria(categoria.id).map(([key, s]) => (
+                <option key={key} value={key}>
+                  {s.label}
+                </option>
+              ))}
+            </optgroup>
           ))}
         </select>
       </div>
@@ -153,7 +169,8 @@ export default function ContasServicosPage() {
             {contas.length === 0 ? "Nenhuma conta cadastrada" : "Nenhuma conta corresponde ao filtro"}
           </p>
           <p className="text-xs text-slate-500 mt-1">
-            Cadastre suas contas de Google, Microsoft, GitHub, Vercel e outros serviços.
+            Cadastre contas de Google, Microsoft, GitHub, Vercel ou equipamentos como Router,
+            Servidor e DVD.
           </p>
         </div>
       ) : (

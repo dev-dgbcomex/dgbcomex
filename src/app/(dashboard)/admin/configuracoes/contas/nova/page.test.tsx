@@ -20,7 +20,7 @@ describe("Nova Conta de Serviço", () => {
   it("renderiza formulário com serviço, credenciais, descrição e observação", () => {
     renderPage(<NovaContaServicoPage />)
     expect(screen.getByRole("heading", { name: "Nova Conta" })).toBeTruthy()
-    expect(screen.getByLabelText("Serviço", { exact: true })).toBeTruthy()
+    expect(screen.getByLabelText("Serviço ou equipamento")).toBeTruthy()
     expect(screen.getByLabelText(/Nome da conta/)).toBeTruthy()
     expect(screen.getByLabelText(/Usuário \/ Email/)).toBeTruthy()
     expect(screen.getByLabelText(/^Senha/)).toBeTruthy()
@@ -32,7 +32,7 @@ describe("Nova Conta de Serviço", () => {
 
   it("cria conta via POST e redireciona para o detalhe", async () => {
     renderPage(<NovaContaServicoPage />)
-    fireEvent.change(screen.getByLabelText("Serviço", { exact: true }), { target: { value: "google" } })
+    fireEvent.change(screen.getByLabelText("Serviço ou equipamento"), { target: { value: "google" } })
     fireEvent.change(screen.getByLabelText(/Nome da conta/), { target: { value: "Google principal" } })
     fireEvent.change(screen.getByLabelText(/Usuário \/ Email/), {
       target: { value: "admin@empresa.com" },
@@ -56,6 +56,50 @@ describe("Nova Conta de Serviço", () => {
       observacao: "Titular Tiago",
     })
     expect(toastMock.success).toHaveBeenCalledWith("Conta criada")
+  })
+
+  it("cadastra equipamento como Router com endereço de acesso", async () => {
+    renderPage(<NovaContaServicoPage />)
+    fireEvent.change(screen.getByLabelText("Serviço ou equipamento"), {
+      target: { value: "router" },
+    })
+    fireEvent.change(screen.getByLabelText(/Nome da conta/), {
+      target: { value: "Router da matriz" },
+    })
+    fireEvent.change(screen.getByLabelText(/URL \/ Endereço de acesso/), {
+      target: { value: "http://192.168.1.1" },
+    })
+    fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!)
+
+    await waitFor(() => {
+      expect(navMock.router.push).toHaveBeenCalledWith("/admin/configuracoes/contas/9")
+    })
+    const call = fetchMock.calls.find((c) => c.method === "POST")
+    expect(call?.body).toMatchObject({
+      tipo: "router",
+      nome: "Router da matriz",
+      url: "http://192.168.1.1",
+    })
+  })
+
+  it.each([
+    ["locaweb", "Hospedagem Locaweb", "https://central.locaweb.com.br"],
+    ["ftp", "FTP do site", "ftp://ftp.empresa.com.br"],
+    ["instagram", "Instagram da empresa", "https://instagram.com/empresa"],
+  ])("cadastra tipo %s no cofre", async (tipo, nome, url) => {
+    renderPage(<NovaContaServicoPage />)
+    fireEvent.change(screen.getByLabelText("Serviço ou equipamento"), { target: { value: tipo } })
+    fireEvent.change(screen.getByLabelText(/Nome da conta/), { target: { value: nome } })
+    fireEvent.change(screen.getByLabelText(/URL \/ Endereço de acesso/), {
+      target: { value: url },
+    })
+    fireEvent.submit(screen.getByRole("button", { name: "Criar conta" }).closest("form")!)
+
+    await waitFor(() => {
+      expect(navMock.router.push).toHaveBeenCalledWith("/admin/configuracoes/contas/9")
+    })
+    const call = fetchMock.calls.find((c) => c.method === "POST")
+    expect(call?.body).toMatchObject({ tipo, nome, url })
   })
 
   it("exibe erro da API sem redirecionar", async () => {

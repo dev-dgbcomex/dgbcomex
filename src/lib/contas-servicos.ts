@@ -1,22 +1,115 @@
 import { z } from "zod"
 import type { ContaServico } from "@/lib/db/schema/contas-servicos"
 
-/** Serviços com logo oficial via Simple Icons CDN; "outro" usa ícone genérico. */
-export const SERVICOS: Record<string, { label: string; slug: string | null }> = {
-  google: { label: "Google", slug: "google" },
-  microsoft: { label: "Microsoft", slug: "microsoft" },
-  github: { label: "GitHub", slug: "github" },
-  vercel: { label: "Vercel", slug: "vercel" },
-  aws: { label: "AWS", slug: "amazonwebservices" },
-  azure: { label: "Azure", slug: "microsoftazure" },
-  cloudflare: { label: "Cloudflare", slug: "cloudflare" },
-  digitalocean: { label: "DigitalOcean", slug: "digitalocean" },
-  openai: { label: "OpenAI", slug: "openai" },
-  meta: { label: "Meta", slug: "meta" },
-  outro: { label: "Outro", slug: null },
+export type CategoriaConta =
+  | "servico"
+  | "social"
+  | "equipamento"
+  | "fabricante"
+  | "outro"
+
+export interface EntradaServico {
+  label: string
+  slug: string | null
+  categoria: CategoriaConta
+  icone?: string
+  logoUrl?: string
+}
+
+export const CATEGORIAS_CONTA: { id: CategoriaConta; label: string }[] = [
+  { id: "servico", label: "Serviços online" },
+  { id: "social", label: "Redes sociais" },
+  { id: "equipamento", label: "Equipamentos" },
+  { id: "fabricante", label: "Fabricantes de equipamentos" },
+  { id: "outro", label: "Outros" },
+]
+
+/** Serviços, redes sociais e equipamentos com logo oficial ou ícone próprio. */
+export const SERVICOS: Record<string, EntradaServico> = {
+  google: { label: "Google", slug: "google", categoria: "servico" },
+  microsoft: { label: "Microsoft", slug: "microsoft", categoria: "servico" },
+  github: { label: "GitHub", slug: "github", categoria: "servico" },
+  vercel: { label: "Vercel", slug: "vercel", categoria: "servico" },
+  aws: { label: "AWS", slug: "amazonwebservices", categoria: "servico" },
+  azure: { label: "Azure", slug: "microsoftazure", categoria: "servico" },
+  cloudflare: { label: "Cloudflare", slug: "cloudflare", categoria: "servico" },
+  digitalocean: { label: "DigitalOcean", slug: "digitalocean", categoria: "servico" },
+  openai: { label: "OpenAI", slug: "openai", categoria: "servico" },
+  meta: { label: "Meta", slug: "meta", categoria: "servico" },
+  locaweb: {
+    label: "Locaweb",
+    slug: null,
+    categoria: "servico",
+    icone: "Globe",
+    logoUrl:
+      "https://cdn.brandfetch.io/domain/locaweb.com.br/fallback/lettermark/theme/light/h/400/w/400/logo?c=1bfwsmEH20zzEfSNTed",
+  },
+  ftp: { label: "FTP", slug: null, categoria: "servico", icone: "FolderOpen" },
+
+  instagram: { label: "Instagram", slug: "instagram", categoria: "social" },
+  facebook: { label: "Facebook", slug: "facebook", categoria: "social" },
+  linkedin: {
+    label: "LinkedIn",
+    slug: null,
+    categoria: "social",
+    icone: "BriefcaseBusiness",
+    logoUrl: "https://cdn.jsdelivr.net/npm/simple-icons@13/icons/linkedin.svg",
+  },
+  x: { label: "X (Twitter)", slug: "x", categoria: "social" },
+  youtube: { label: "YouTube", slug: "youtube", categoria: "social" },
+  tiktok: { label: "TikTok", slug: "tiktok", categoria: "social" },
+  whatsapp: { label: "WhatsApp", slug: "whatsapp", categoria: "social" },
+  telegram: { label: "Telegram", slug: "telegram", categoria: "social" },
+  threads: { label: "Threads", slug: "threads", categoria: "social" },
+  pinterest: { label: "Pinterest", slug: "pinterest", categoria: "social" },
+  bluesky: { label: "Bluesky", slug: "bluesky", categoria: "social" },
+
+  router: { label: "Router", slug: null, categoria: "equipamento", icone: "Router" },
+  servidor: { label: "Servidor", slug: null, categoria: "equipamento", icone: "Server" },
+  dvd: { label: "DVD", slug: null, categoria: "equipamento", icone: "Disc3" },
+  switch: { label: "Switch", slug: null, categoria: "equipamento", icone: "Network" },
+  firewall: { label: "Firewall", slug: null, categoria: "equipamento", icone: "Shield" },
+  nas: { label: "NAS / Armazenamento", slug: null, categoria: "equipamento", icone: "HardDrive" },
+  modem: { label: "Modem / ONU", slug: null, categoria: "equipamento", icone: "Wifi" },
+  nobreak: { label: "Nobreak / UPS", slug: null, categoria: "equipamento", icone: "BatteryCharging" },
+  impressora: { label: "Impressora", slug: null, categoria: "equipamento", icone: "Printer" },
+  camera: { label: "Câmera / CFTV", slug: null, categoria: "equipamento", icone: "Camera" },
+  computador: { label: "Computador / PC", slug: null, categoria: "equipamento", icone: "Monitor" },
+  notebook: { label: "Notebook", slug: null, categoria: "equipamento", icone: "Laptop" },
+  celular: { label: "Celular", slug: null, categoria: "equipamento", icone: "Smartphone" },
+  telefone: { label: "Telefone / PABX", slug: null, categoria: "equipamento", icone: "Phone" },
+  tv: { label: "TV / Monitor", slug: null, categoria: "equipamento", icone: "Tv" },
+  projetor: { label: "Projetor", slug: null, categoria: "equipamento", icone: "Projector" },
+
+  mikrotik: { label: "MikroTik", slug: "mikrotik", categoria: "fabricante" },
+  cisco: { label: "Cisco", slug: "cisco", categoria: "fabricante" },
+  ubiquiti: { label: "Ubiquiti", slug: "ubiquiti", categoria: "fabricante" },
+  synology: { label: "Synology", slug: "synology", categoria: "fabricante" },
+  dell: { label: "Dell", slug: "dell", categoria: "fabricante" },
+  hp: { label: "HP", slug: "hp", categoria: "fabricante" },
+
+  outro: { label: "Outro", slug: null, categoria: "outro", icone: "KeyRound" },
 }
 
 export const TIPOS_SERVICO = Object.keys(SERVICOS) as [string, ...string[]]
+
+export function servicosPorCategoria(categoria: CategoriaConta): [string, EntradaServico][] {
+  return Object.entries(SERVICOS).filter(([, item]) => item.categoria === categoria)
+}
+
+export function logoUrlParaTipo(tipo: string): string | null {
+  const item = SERVICOS[tipo]
+  if (!item) return null
+  return item.logoUrl ?? (item.slug ? `https://cdn.simpleicons.org/${item.slug}` : null)
+}
+
+export function categoriaParaTipo(tipo: string): CategoriaConta {
+  return SERVICOS[tipo]?.categoria ?? "outro"
+}
+
+export function iconeParaTipo(tipo: string): string {
+  return SERVICOS[tipo]?.icone ?? "KeyRound"
+}
 
 export const TIPOS_LINK = ["link", "arquivo", "documento", "repositorio", "outro"] as const
 export type TipoLink = (typeof TIPOS_LINK)[number]
@@ -29,18 +122,16 @@ export const LABEL_TIPO_LINK: Record<TipoLink, string> = {
   outro: "Outro",
 }
 
-export function logoUrlParaTipo(tipo: string): string | null {
-  const slug = SERVICOS[tipo]?.slug
-  return slug ? `https://cdn.simpleicons.org/${slug}` : null
-}
-
 export const urlOpcional = z
   .string()
   .trim()
   .max(500, "URL muito longa")
   .optional()
   .nullable()
-  .refine((v) => !v || /^https?:\/\//i.test(v), "URL inválida (use http:// ou https://)")
+  .refine(
+    (v) => !v || /^(https?|ftps?):\/\//i.test(v),
+    "URL inválida (use http://, https://, ftp:// ou ftps://)"
+  )
 
 export const contaServicoSchema = z.object({
   tipo: z.enum(TIPOS_SERVICO).default("outro"),
@@ -75,6 +166,8 @@ export function serializarConta(conta: ContaServico) {
   return {
     id: conta.id,
     tipo: conta.tipo,
+    tipoLabel: SERVICOS[conta.tipo]?.label ?? conta.tipo,
+    categoria: categoriaParaTipo(conta.tipo),
     nome: conta.nome,
     descricao: conta.descricao,
     observacao: conta.observacao,

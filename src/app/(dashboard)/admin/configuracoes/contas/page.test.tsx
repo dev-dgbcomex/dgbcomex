@@ -35,6 +35,21 @@ const contas = [
     ativo: true,
     logoUrl: "https://cdn.simpleicons.org/github",
   },
+  {
+    id: 3,
+    tipo: "router",
+    nome: "Router da matriz",
+    descricao: "Roteador principal",
+    observacao: "Sala de servidores",
+    usuario: "admin",
+    senha: null,
+    secret: null,
+    temSenha: true,
+    temSecret: false,
+    url: "http://192.168.1.1",
+    ativo: true,
+    logoUrl: null,
+  },
 ]
 
 let fetchMock: ReturnType<typeof createFetchMock>
@@ -67,6 +82,18 @@ describe("Contas de Serviços — listagem", () => {
     fireEvent.change(screen.getByLabelText("Buscar contas"), { target: { value: "GitHub" } })
     expect(screen.queryByText("Google principal")).toBeNull()
     expect(screen.getByText("GitHub da empresa")).toBeTruthy()
+  })
+
+  it("exibe equipamentos com ícone próprio e filtra por tipo", async () => {
+    renderPage(<ContasServicosPage />)
+    expect(await screen.findByText("Router da matriz")).toBeTruthy()
+    expect(screen.getByLabelText("Logo de Router")).toBeTruthy()
+
+    fireEvent.change(screen.getByLabelText("Filtrar por serviço ou equipamento"), {
+      target: { value: "router" },
+    })
+    expect(screen.queryByText("Google principal")).toBeNull()
+    expect(screen.getByText("Router da matriz")).toBeTruthy()
   })
 
   it("exclui conta após confirmação", async () => {

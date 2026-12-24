@@ -1,10 +1,15 @@
 import { describe, expect, it } from "vitest"
 import {
+  CATEGORIAS_CONTA,
+  categoriaParaTipo,
   contaServicoLinkSchema,
   contaServicoSchema,
+  iconeParaTipo,
   logoUrlParaTipo,
   revelarCampoSchema,
+  SERVICOS,
   serializarConta,
+  servicosPorCategoria,
 } from "./contas-servicos"
 import type { ContaServico } from "./db/schema/contas-servicos"
 
@@ -31,10 +36,95 @@ function contaFake(overrides: Partial<ContaServico> = {}): ContaServico {
 }
 
 describe("contas-servicos", () => {
-  it("gera URL do logo oficial para serviços conhecidos e null para outro", () => {
+  it("gera URL do logo oficial para serviços, redes sociais e fabricantes e null para tipos sem marca", () => {
     expect(logoUrlParaTipo("google")).toBe("https://cdn.simpleicons.org/google")
     expect(logoUrlParaTipo("aws")).toBe("https://cdn.simpleicons.org/amazonwebservices")
+    expect(logoUrlParaTipo("cloudflare")).toBe("https://cdn.simpleicons.org/cloudflare")
+    expect(logoUrlParaTipo("instagram")).toBe("https://cdn.simpleicons.org/instagram")
+    expect(logoUrlParaTipo("x")).toBe("https://cdn.simpleicons.org/x")
+    expect(logoUrlParaTipo("linkedin")).toContain("linkedin.svg")
+    expect(logoUrlParaTipo("locaweb")).toContain("locaweb.com.br")
+    expect(logoUrlParaTipo("mikrotik")).toBe("https://cdn.simpleicons.org/mikrotik")
+    expect(logoUrlParaTipo("cisco")).toBe("https://cdn.simpleicons.org/cisco")
+    expect(logoUrlParaTipo("ftp")).toBeNull()
+    expect(logoUrlParaTipo("router")).toBeNull()
+    expect(logoUrlParaTipo("servidor")).toBeNull()
+    expect(logoUrlParaTipo("dvd")).toBeNull()
     expect(logoUrlParaTipo("outro")).toBeNull()
+  })
+
+  it("cataloga serviços, redes sociais e equipamentos com categorias e ícones próprios", () => {
+    expect(CATEGORIAS_CONTA.map((c) => c.id)).toEqual([
+      "servico",
+      "social",
+      "equipamento",
+      "fabricante",
+      "outro",
+    ])
+    expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("cloudflare")
+    expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("locaweb")
+    expect(servicosPorCategoria("servico").map(([key]) => key)).toContain("ftp")
+    for (const tipo of [
+      "instagram",
+      "facebook",
+      "linkedin",
+      "x",
+      "youtube",
+      "tiktok",
+      "whatsapp",
+      "telegram",
+      "threads",
+      "pinterest",
+      "bluesky",
+    ]) {
+      expect(servicosPorCategoria("social").map(([key]) => key)).toContain(tipo)
+    }
+    expect(servicosPorCategoria("equipamento").map(([key]) => key)).toContain("router")
+    expect(servicosPorCategoria("equipamento").map(([key]) => key)).toContain("servidor")
+    expect(servicosPorCategoria("equipamento").map(([key]) => key)).toContain("dvd")
+    expect(categoriaParaTipo("router")).toBe("equipamento")
+    expect(categoriaParaTipo("mikrotik")).toBe("fabricante")
+    expect(categoriaParaTipo("instagram")).toBe("social")
+    expect(categoriaParaTipo("locaweb")).toBe("servico")
+    expect(categoriaParaTipo("google")).toBe("servico")
+    expect(categoriaParaTipo("desconhecido")).toBe("outro")
+    expect(iconeParaTipo("ftp")).toBe("FolderOpen")
+    expect(iconeParaTipo("locaweb")).toBe("Globe")
+    expect(iconeParaTipo("linkedin")).toBe("BriefcaseBusiness")
+    expect(iconeParaTipo("router")).toBe("Router")
+    expect(iconeParaTipo("servidor")).toBe("Server")
+    expect(iconeParaTipo("dvd")).toBe("Disc3")
+    expect(iconeParaTipo("outro")).toBe("KeyRound")
+    expect(SERVICOS.locaweb.label).toBe("Locaweb")
+    expect(SERVICOS.ftp.label).toBe("FTP")
+    expect(SERVICOS.cloudflare.label).toBe("Cloudflare")
+    expect(SERVICOS.instagram.label).toBe("Instagram")
+    expect(SERVICOS.router.label).toBe("Router")
+    expect(SERVICOS.servidor.label).toBe("Servidor")
+    expect(SERVICOS.dvd.label).toBe("DVD")
+  })
+
+  it("aceita novos tipos no schema e expõe categoria e rótulo sem segredos", () => {
+    for (const tipo of [
+      "router",
+      "servidor",
+      "dvd",
+      "mikrotik",
+      "locaweb",
+      "ftp",
+      "cloudflare",
+      "instagram",
+      "linkedin",
+    ]) {
+      expect(contaServicoSchema.safeParse({ tipo, nome: "Entrada" }).success).toBe(true)
+    }
+    const dto = serializarConta(contaFake({ tipo: "router", nome: "Router da matriz" }))
+    expect(dto.tipo).toBe("router")
+    expect(dto.tipoLabel).toBe("Router")
+    expect(dto.categoria).toBe("equipamento")
+    expect(dto.logoUrl).toBeNull()
+    expect(dto.senha).toBeNull()
+    expect(JSON.stringify(dto)).not.toContain("super-secreta")
   })
 
   it("serializa conta sem jamais expor senha ou secret", () => {
@@ -57,6 +147,9 @@ describe("contas-servicos", () => {
       false
     )
     expect(contaServicoSchema.safeParse({ nome: "X", url: "https://github.com" }).success).toBe(
+      true
+    )
+    expect(contaServicoSchema.safeParse({ nome: "X", url: "ftp://ftp.empresa.com.br" }).success).toBe(
       true
     )
     expect(contaServicoSchema.safeParse({ nome: "X", tipo: "inexistente" }).success).toBe(false)

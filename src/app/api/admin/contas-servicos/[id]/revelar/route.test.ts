@@ -42,7 +42,10 @@ const contaRow = {
 
 const adminRow = { id: 7, password: "$2a$10$hash" }
 
-function mockDbComConta(conta = contaRow) {
+function mockDbComConta(
+  overrides: Partial<Record<keyof typeof contaRow, string | null>> = {}
+) {
+  const conta = { ...contaRow, ...overrides }
   vi.mocked(db.select)
     .mockReturnValueOnce(createQueryBuilder([conta]))
     .mockReturnValueOnce(createQueryBuilder([adminRow]))
@@ -94,7 +97,7 @@ describe("POST /api/admin/contas-servicos/[id]/revelar", () => {
   })
 
   it("retorna 404 quando o campo não tem valor", async () => {
-    mockDbComConta({ ...contaRow, secret: null })
+    mockDbComConta({ secret: null })
     const res = await POST(body({ senhaAdmin: "senhaDoAdmin", campo: "secret" }), { params })
     expect(res.status).toBe(404)
   })

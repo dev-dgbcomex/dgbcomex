@@ -2,9 +2,53 @@
 
 /* eslint-disable @next/next/no-img-element */
 import { useEffect, useState } from "react"
-import { KeyRound } from "lucide-react"
+import {
+  BatteryCharging,
+  BriefcaseBusiness,
+  Camera,
+  Disc3,
+  FolderOpen,
+  Globe,
+  HardDrive,
+  KeyRound,
+  Laptop,
+  Monitor,
+  Network,
+  Phone,
+  Printer,
+  Projector,
+  Router,
+  Server,
+  Shield,
+  Smartphone,
+  Tv,
+  Wifi,
+} from "lucide-react"
 import { cn } from "@/lib/utils"
-import { logoUrlParaTipo } from "@/lib/contas-servicos"
+import { iconeParaTipo, logoUrlParaTipo, SERVICOS } from "@/lib/contas-servicos"
+
+const ICONES: Record<string, typeof KeyRound> = {
+  BatteryCharging,
+  BriefcaseBusiness,
+  Camera,
+  Disc3,
+  FolderOpen,
+  Globe,
+  HardDrive,
+  KeyRound,
+  Laptop,
+  Monitor,
+  Network,
+  Phone,
+  Printer,
+  Projector,
+  Router,
+  Server,
+  Shield,
+  Smartphone,
+  Tv,
+  Wifi,
+}
 
 interface ServicoLogoProps {
   tipo: string
@@ -15,6 +59,8 @@ interface ServicoLogoProps {
 export function ServicoLogo({ tipo, size = 36, className }: ServicoLogoProps) {
   const [erro, setErro] = useState(false)
   const url = logoUrlParaTipo(tipo)
+  const Icone = ICONES[iconeParaTipo(tipo)] ?? KeyRound
+  const label = SERVICOS[tipo]?.label ?? tipo
 
   useEffect(() => {
     setErro(false)
@@ -28,9 +74,9 @@ export function ServicoLogo({ tipo, size = 36, className }: ServicoLogoProps) {
           className
         )}
         style={{ width: size, height: size }}
-        aria-label="Logo genérico de serviço"
+        aria-label={`Logo de ${label}`}
       >
-        <KeyRound size={Math.round(size * 0.5)} />
+        <Icone size={Math.round(size * 0.5)} />
       </span>
     )
   }
@@ -45,7 +91,7 @@ export function ServicoLogo({ tipo, size = 36, className }: ServicoLogoProps) {
     >
       <img
         src={url}
-        alt={`Logo de ${tipo}`}
+        alt={`Logo de ${label}`}
         width={size - 12}
         height={size - 12}
         onError={() => setErro(true)}
