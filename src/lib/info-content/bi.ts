@@ -427,4 +427,45 @@ export const biContent: Record<string, InfoContent> = {
       },
     ],
   },
+  "/bi/integracoes/pedidos-romaneio-sem-faturamento": {
+    title: "Pedidos Separados Aguardando Faturamento — detalhe",
+    description:
+      "Detalhe do card 'Pedidos Separados Aguardando Faturamento' do painel BI Integrações: lista os pedidos de venda cujos romaneios já estão com status Separado (Car_Romaneio.Status = 'S'), mas que ainda não têm nota fiscal emitida. Cada linha mostra pedido, data do pedido, cliente (razão social), romaneio, valor das peças romaneadas, metragem e quantidade de peças; clicar na linha (ou em 'Ver peças') abre o modal com as peças daquele romaneio.",
+    rules: [
+      "Fonte no ERP: tabelas Car_Romaneio e Car_Itens_Romaneio consultadas diretamente (somente leitura via api-microdata), sem depender da view VW_CarPedidosRomaneioNF. A NF é procurada em Fat_Pedido pelo par (Empresa_NF, Pedido_NF) do romaneio e o cliente em Clientes_Principal.",
+      "Entram apenas romaneios com cabeçalho Status = 'S', romaneio preenchido, itens com Tipo in ('V', 'F') e Pedido preenchido. Transferências internas (itens sem pedido de cliente) ficam de fora.",
+      "Não faturado: o pedido entra quando não há linha em Fat_Pedido para (Empresa_NF, Pedido_NF) ou quando Nr_Nota está vazio/nulo. O Fat_Pedido.Pedido não é usado no join porque é o número do pedido de faturamento.",
+      "Agrupamento por (empresa do pedido, pedido, romaneio): o mesmo pedido pode aparecer em mais de uma linha se estiver separado em mais de um romaneio (por isso a chave da linha inclui o romaneio). Ordenação: romaneio mais recente primeiro (data_romaneio decrescente).",
+      "Valor é a soma de Car_Itens_Romaneio.Vr_Total, Metros é a soma de Car_Itens_Romaneio.Qtde e Peças é a contagem de linhas desses itens (qtde_rolos). Os percentuais e o valor do card vêm do resumo; esta lista vem do endpoint paginado /detalhe.",
+      "A lista é paginada de 50 em 50 registros no servidor. O botão 'Atualizar' refaz a consulta da página atual sem esconder a tabela já carregada; se a consulta falhar, aparece um aviso vermelho com a mensagem e o botão 'Tentar novamente'.",
+      "O modal 'Peças do Romaneio' também é paginado de 50 em 50 peças (Tipo in ('V', 'F')), com botões Anterior/Próxima quando há mais de uma página. 'Total de peças' mostra o total geral do romaneio (todas as páginas) e 'Peças na página' mostra quantas estão visíveis agora.",
+      "No modal, 'Qtde (página)', 'Peso (página)', 'Valor (página)' e 'Metros (página)' somam apenas a página exibida, e 'Metragem exibida (página)' repete essa metragem da página — não o total do romaneio. 'Metragem do pedido (romaneio)' é a metragem da linha clicada.",
+      "As exportações do modal (CSV, MD, PDF e E-mail) exportam as peças da página exibida e trazem no resumo tanto 'Total de peças' (geral) quanto 'Peças na página' e os totais da página.",
+    ],
+    columns: [
+      { name: "Pedido", desc: "Número do pedido de venda (Car_Itens_Romaneio.Pedido)." },
+      { name: "Data", desc: "Data do pedido (Data_Pedido do cabeçalho do pedido) no formato dd/mm/aaaa." },
+      { name: "Cliente", desc: "Razão social do cliente (Clientes_Principal); quando não encontrada, mostra o código do cliente." },
+      { name: "Romaneio", desc: "Número do romaneio de separação (Car_Romaneio.Romaneio) com Status 'S'." },
+      { name: "Valor", desc: "Soma do valor total das peças romaneadas (Car_Itens_Romaneio.Vr_Total) ainda sem NF." },
+      { name: "Metros", desc: "Soma da quantidade em metros das peças romaneadas (Car_Itens_Romaneio.Qtde)." },
+      { name: "Peças", desc: "Botão 'Ver peças' que abre o modal com as peças do romaneio (também abre ao clicar na linha)." },
+    ],
+    fields: [
+      { name: "Nº Peça / Produto / Cor / Desenho / Categoria", desc: "Identificação da peça no ERP (Car_Itens_Romaneio)." },
+      { name: "Qtde / Peso / Valor Total", desc: "Quantidade (metros), peso e valor total da peça (Vr_Total)." },
+      { name: "Largura / Situação", desc: "Largura e situação da peça informadas no romaneio." },
+      { name: "Total de peças", desc: "Quantidade total de peças do romaneio (de todas as páginas), calculada pelo servidor." },
+    ],
+    examples: [
+      {
+        title: "Romaneio com 55 peças (50 por página)",
+        desc: "Se o romaneio 017963 tem 55 peças, a página 1 mostra 50 linhas e o indicador 'Total de peças' marca 55. O rótulo ao lado mostra 'página 1 de 2' e o botão 'Próxima' leva às 5 peças restantes.",
+      },
+      {
+        title: "Por que um romaneio não aparece",
+        desc: "Um romaneio com Status diferente de 'S', sem número de romaneio, com itens sem pedido (transferência interna) ou cujo pedido já tem Nr_Nota preenchido em Fat_Pedido não entra na lista — ele já foi faturado ou não é separação de pedido de venda.",
+      },
+    ],
+  },
 }

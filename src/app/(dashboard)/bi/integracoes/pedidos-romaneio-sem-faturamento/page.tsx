@@ -26,8 +26,12 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog"
 import { getInfoContent } from "@/lib/info-content"
+import { InfoButton } from "@/components/ui/info-button"
 import { resolverIntegracaoBi } from "@/lib/bi/integracao-bi"
-import { formatarValor } from "@/app/(dashboard)/bi/integracoes/faturamento/components/utils"
+import {
+  formatarData,
+  formatarValor,
+} from "@/app/(dashboard)/bi/integracoes/faturamento/components/utils"
 import {
   montarArquivosExportacao,
   nomeArquivoExportacao,
@@ -43,6 +47,10 @@ import { toast } from "sonner"
 
 const ITENS_POR_PAGINA = 50
 const PEÇAS_POR_PAGINA = 50
+
+function dataBr(d?: string | null): string {
+  return d ? formatarData(d.slice(0, 10)) : "—"
+}
 
 interface PedidoDetalhe {
   empresa: string
@@ -110,6 +118,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   const [pecasCarregando, setPecasCarregando] = useState(false)
   const [pecas, setPecas] = useState<PecaDetalhe[]>([])
   const [pecasTotal, setPecasTotal] = useState(0)
+  const [pecasErro, setPecasErro] = useState<string | null>(null)
   const [exportando, setExportando] = useState(false)
   const [enviandoEmail, setEnviandoEmail] = useState(false)
 
@@ -130,38 +139,40 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     "Pedidos Separados Aguardando Faturamento"
   )
 
-  /** Carrega as peças quando o modal abre ou muda item/página. */
+  /** Carrega as peças quando o modal abre ou muda o recorte/página. */
   useEffect(() => {
     if (!modalAberto) return
-    carregarPecasModal()
-  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalMetrosPedido, modalDataPedido, modalItem, modalPagina, integracao])
+    void carregarPecasModal()
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modalAberto, modalEmpresa, modalPedido, modalRomaneio, modalItem, modalPagina, integracao?.id])
 
   const {
     data: resultado,
     isFetching,
+    isError,
+    error,
     refetch,
   } = useQuery<RespostaDetalhe>({
     queryKey: ["pedidos-romaneio-detalhe", integracao?.id, pagina],
     queryFn: async () => {
       if (!integracao) throw new Error("Integração não encontrada")
-      const qs = new URLSearchParams({
-        pagina: String(pagina),
-        por_pagina: String(ITENS_POR_PAGINA),
-      })
+      // Busca direto o endpoint paginado de detalhe (não o /executar do card,
+      // que devolve apenas o resumo).
       const res = await fetch(
-        `/api/integracao/${integracao.id}/executar?${qs}`
-      )
-      if (!res.ok) throw new Error("Erro ao carregar pedidos")
-      const json = await res.json()
-      // O card já retorna o resumo, mas aqui queremos a lista paginada de pedidos.
-      // O endpoint de detalhe (com caminho /detalhe/...) devolve a lista de pedidos.
-      const res2 = await fetch(
         `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe?pagina=${pagina}&por_pagina=${ITENS_POR_PAGINA}`
       )
-      if (!res2.ok) throw new Error("Erro ao carregar pedidos")
-      return res2.json()
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || err.detail || `Erro ao carregar pedidos (HTTP ${res.status})`)
+      }
+      const json = await res.json()
+      if (!json?.paginacao || !Array.isArray(json?.itens)) {
+        throw new Error("Resposta inválida da integração ao carregar pedidos")
+      }
+      return json as RespostaDetalhe
     },
     enabled: Boolean(integracao),
+    retry: false,
   })
 
   const totalPaginas = Math.max(1, resultado?.paginacao.total_paginas ?? 1)
@@ -191,6 +202,9 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
     setModalDataPedido(dataPedido || "")
     setModalItem(item)
     setModalPagina(1)
+    setPecas([])
+    setPecasTotal(0)
+    setPecasErro(null)
     setModalAberto(true)
   }
 
@@ -198,6 +212,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
   async function carregarPecasModal() {
     if (!integracao) return
     setPecasCarregando(true)
+    setPecasErro(null)
     try {
       const qs = new URLSearchParams({
         empresa: modalEmpresa,
@@ -210,21 +225,35 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
       const res = await fetch(
         `/api/integracao/${integracao.id}/detalhe/crm/pedidos-romaneio-sem-faturamento/detalhe/pecas?${qs}`
       )
-      if (!res.ok) throw new Error("Erro ao carregar peças")
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}))
+        throw new Error(err.error || err.detail || `Erro ao carregar peças (HTTP ${res.status})`)
+      }
       const json: RespostaPecas = await res.json()
+      if (!json?.paginacao || !Array.isArray(json?.itens)) {
+        throw new Error("Resposta inválida da integração ao carregar peças")
+      }
       setPecas(json.itens)
       setPecasTotal(json.paginacao.total)
+    } catch (e) {
+      const mensagem = e instanceof Error ? e.message : "Erro ao carregar peças"
+      setPecasErro(mensagem)
+      setPecas([])
+      setPecasTotal(0)
+      toast.error(mensagem)
     } finally {
       setPecasCarregando(false)
     }
   }
 
-  /** Totais das peças carregadas no modal. */
+  const totalPaginasPecas = Math.max(1, Math.ceil(pecasTotal / PEÇAS_POR_PAGINA))
+
+  /** Totais da página de peças atualmente carregada no modal. */
   const totaisPecas = {
-    qtde: pecas.reduce((s, p) => s + p.qtde, 0),
-    peso: pecas.reduce((s, p) => s + p.peso, 0),
-    vr_total: pecas.reduce((s, p) => s + p.vr_total, 0),
-    metros: pecas.reduce((s, p) => s + p.qtde, 0),
+    qtde: pecas.reduce((s, p) => s + (p.qtde ?? 0), 0),
+    peso: pecas.reduce((s, p) => s + (p.peso ?? 0), 0),
+    vr_total: pecas.reduce((s, p) => s + (p.vr_total ?? 0), 0),
+    metros: pecas.reduce((s, p) => s + (p.qtde ?? 0), 0),
   }
 
   /** Monta os dados de exportação com as peças atuais. */
@@ -244,17 +273,18 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
       "situacao",
     ]
     const resumo: Record<string, string | number> = {
-      "Total de peças": pecas.length,
-      "Qtde total": totaisPecas.qtde.toLocaleString("pt-BR", {
+      "Total de peças": pecasTotal,
+      "Peças na página": pecas.length,
+      "Qtde (página)": totaisPecas.qtde.toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
-      "Peso total": totaisPecas.peso.toLocaleString("pt-BR", {
+      "Peso (página)": totaisPecas.peso.toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
-      "Valor total": formatarValor(totaisPecas.vr_total),
-      "Metros total": totaisPecas.metros.toLocaleString("pt-BR", {
+      "Valor (página)": formatarValor(totaisPecas.vr_total),
+      "Metros (página)": totaisPecas.metros.toLocaleString("pt-BR", {
         minimumFractionDigits: 2,
         maximumFractionDigits: 2,
       }),
@@ -357,11 +387,12 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
             <ArrowLeft size={16} />
             Voltar para BI Integrações
           </Link>
-          <h1 className="text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
+          <h1 className="flex items-center text-2xl font-bold text-slate-900 dark:text-slate-100 mt-1">
             Pedidos Separados Aguardando Faturamento
+            {info && <InfoButton content={info} />}
           </h1>
           <p className="text-sm text-slate-500 dark:text-slate-400">
-            Pedidos com romaneio gerado que ainda não foram faturados
+            Pedidos com romaneio separado que ainda não foram faturados
           </p>
         </div>
         <div className="flex items-center gap-2">
@@ -373,13 +404,25 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
         </div>
       </div>
 
-      {isFetching && (
+      {isFetching && !resultado && (
         <div className="flex items-center justify-center py-10">
           <p className="text-sm text-slate-500">Carregando pedidos...</p>
         </div>
       )}
 
-      {!isFetching && resultado && (
+      {isError && !resultado && (
+        <div
+          role="alert"
+          className="rounded-xl border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300 flex flex-wrap items-center justify-between gap-3"
+        >
+          <span>{error instanceof Error ? error.message : "Erro ao carregar pedidos"}</span>
+          <Button variant="outline" size="sm" onClick={() => void refetch()}>
+            Tentar novamente
+          </Button>
+        </div>
+      )}
+
+      {resultado && !isError && (
         <>
           <div className="flex items-center justify-between">
             <div className="text-sm text-slate-500 dark:text-slate-400">
@@ -436,14 +479,14 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
               <tbody className="divide-y divide-slate-100 dark:divide-slate-800">
                 {resultado.itens.map((item) => (
                   <tr
-                    key={`${item.empresa}|${item.pedido}`}
+                    key={`${item.empresa}|${item.pedido}|${item.romaneio}`}
                     className="hover:bg-slate-50 dark:hover:bg-slate-800/50 cursor-pointer group"
                     onClick={() =>
                       abrirModalPecas(
                         item.empresa,
                         item.pedido,
                         item.romaneio,
-                        item.metros,
+                        item.metros ?? 0,
                         item.data_pedido,
                         null
                       )
@@ -453,10 +496,10 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                       {item.pedido}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.data_pedido ? item.data_pedido.slice(0, 10) : "—"}
+                      {dataBr(item.data_pedido)}
                     </td>
                     <td className="px-4 py-3 text-sm text-slate-600 dark:text-slate-300 truncate max-w-xs">
-                      {item.cliente || "—"}
+                      {item.razao_social || item.cliente || "—"}
                     </td>
                     <td className="px-4 py-3 text-sm font-mono text-slate-600 dark:text-slate-300 whitespace-nowrap">
                       {item.romaneio || "—"}
@@ -465,7 +508,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                       {formatarValor(item.valor_nota)}
                     </td>
                     <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                      {item.metros.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      {(item.metros ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                     </td>
                     <td className="px-4 py-3 text-right">
                       <Button
@@ -477,7 +520,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                             item.empresa,
                             item.pedido,
                             item.romaneio,
-                            item.metros,
+                            item.metros ?? 0,
                             item.data_pedido,
                             null
                           )
@@ -522,26 +565,28 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                 <DialogTitle>Peças do Romaneio</DialogTitle>
                 <DialogDescription className="flex flex-col gap-1">
                   <span>
-                    Pedido {modalPedido} • Data {modalDataPedido}
+                    Pedido {modalPedido} • Data {dataBr(modalDataPedido)}
                     {modalItem !== null ? ` • Item ${modalItem}` : ""}
                   </span>
                   <span className="text-xs font-medium text-blue-600 dark:text-blue-400">
                     Romaneio: {modalRomaneio}
                   </span>
                   <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Metragem do pedido:{" "}
+                    Metragem do pedido (romaneio):{" "}
                     {modalMetrosPedido.toLocaleString("pt-BR", {
                       minimumFractionDigits: 2,
                       maximumFractionDigits: 2,
                     })} m
                   </span>
-                  <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
-                    Metragem do romaneio:{" "}
-                    {totaisPecas.metros.toLocaleString("pt-BR", {
-                      minimumFractionDigits: 2,
-                      maximumFractionDigits: 2,
-                    })} m
-                  </span>
+                  {!pecasErro && (
+                    <span className="text-xs font-medium text-slate-600 dark:text-slate-400">
+                      Metragem exibida (página):{" "}
+                      {totaisPecas.metros.toLocaleString("pt-BR", {
+                        minimumFractionDigits: 2,
+                        maximumFractionDigits: 2,
+                      })} m
+                    </span>
+                  )}
                 </DialogDescription>
               </div>
             </div>
@@ -550,6 +595,16 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
             <div className="p-8 flex flex-col items-center justify-center">
               <RefreshCw className="animate-spin w-6 h-6 mb-2" />
               <p className="text-sm text-slate-500">Carregando peças...</p>
+            </div>
+          ) : pecasErro ? (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 dark:border-red-900 bg-red-50 dark:bg-red-950/40 p-4 text-sm text-red-700 dark:text-red-300 space-y-3"
+            >
+              <p>{pecasErro}</p>
+              <Button variant="outline" size="sm" onClick={() => void carregarPecasModal()}>
+                Tentar novamente
+              </Button>
             </div>
           ) : (
             <>
@@ -611,10 +666,10 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                           {peca.categoria || "—"}
                         </td>
                         <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {peca.qtde.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {(peca.qtde ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
-                          {peca.peso.toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                          {(peca.peso ?? 0).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
                         </td>
                         <td className="px-4 py-3 text-sm text-right text-slate-600 dark:text-slate-300 whitespace-nowrap">
                           {formatarValor(peca.vr_total)}
@@ -637,19 +692,53 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   </tbody>
                 </table>
               </div>
-              <div className="text-xs text-slate-500 dark:text-slate-400 mb-2">
-                Total de {pecasTotal} peça(s)
+              <div className="flex flex-wrap items-center justify-between gap-2 mb-4 text-xs text-slate-500 dark:text-slate-400">
+                <span>
+                  Total de {pecasTotal} peça(s) &middot; página {modalPagina} de {totalPaginasPecas}
+                </span>
+                {totalPaginasPecas > 1 && (
+                  <div className="flex items-center gap-2">
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setModalPagina((p) => Math.max(1, p - 1))}
+                      disabled={modalPagina <= 1}
+                      aria-label="Página anterior de peças"
+                      className="gap-1"
+                    >
+                      <ChevronLeft size={14} />
+                      Anterior
+                    </Button>
+                    <Button
+                      variant="outline"
+                      size="sm"
+                      onClick={() => setModalPagina((p) => Math.min(totalPaginasPecas, p + 1))}
+                      disabled={modalPagina >= totalPaginasPecas}
+                      aria-label="Próxima página de peças"
+                      className="gap-1"
+                    >
+                      Próxima
+                      <ChevronRight size={14} />
+                    </Button>
+                  </div>
+                )}
               </div>
               <div className="bg-slate-50 dark:bg-slate-800/50 border border-slate-200 dark:border-slate-700 rounded-lg p-3 mb-4">
-                <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-xs">
+                <div className="grid grid-cols-2 md:grid-cols-3 gap-4 text-xs">
                   <div>
                     <div className="text-slate-500">Total de peças</div>
+                    <div className="font-semibold text-slate-900 dark:text-slate-100">
+                      {pecasTotal}
+                    </div>
+                  </div>
+                  <div>
+                    <div className="text-slate-500">Peças na página</div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
                       {pecas.length}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Qtde total</div>
+                    <div className="text-slate-500">Qtde (página)</div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
                       {totaisPecas.qtde.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
@@ -658,7 +747,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Peso total</div>
+                    <div className="text-slate-500">Peso (página)</div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
                       {totaisPecas.peso.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
@@ -667,13 +756,13 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Valor total</div>
+                    <div className="text-slate-500">Valor (página)</div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
                       {formatarValor(totaisPecas.vr_total)}
                     </div>
                   </div>
                   <div>
-                    <div className="text-slate-500">Metros total</div>
+                    <div className="text-slate-500">Metros (página)</div>
                     <div className="font-semibold text-slate-900 dark:text-slate-100">
                       {totaisPecas.metros.toLocaleString("pt-BR", {
                         minimumFractionDigits: 2,
@@ -695,7 +784,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => void baixarArquivoPecas("csv")}
-                  disabled={exportando}
+                  disabled={exportando || pecas.length === 0}
                   className="gap-1"
                 >
                   {exportando && <Loader2 size={14} className="animate-spin" />}
@@ -706,7 +795,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => void baixarArquivoPecas("md")}
-                  disabled={exportando}
+                  disabled={exportando || pecas.length === 0}
                   className="gap-1"
                 >
                   {exportando && <Loader2 size={14} className="animate-spin" />}
@@ -717,7 +806,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => void baixarArquivoPecas("pdf")}
-                  disabled={exportando}
+                  disabled={exportando || pecas.length === 0}
                   className="gap-1"
                 >
                   {exportando && <Loader2 size={14} className="animate-spin" />}
@@ -728,7 +817,7 @@ export default function PedidosRomaneioSemFaturamentoDetalhePage() {
                   variant="outline"
                   size="sm"
                   onClick={() => void enviarEmailPecas()}
-                  disabled={enviandoEmail}
+                  disabled={enviandoEmail || pecas.length === 0}
                   className="gap-1"
                 >
                   {enviandoEmail && <Loader2 size={14} className="animate-spin" />}

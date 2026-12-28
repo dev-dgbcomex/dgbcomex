@@ -64,7 +64,13 @@ export function BiIntegracaoKpiCard({
     isError,
     error,
     refetch,
-  } = useQuery<any>({
+  } = useQuery<{
+    success?: boolean
+    status?: number
+    time?: number
+    responseBody?: unknown
+    error?: string
+  }>({
     queryKey: ["bi-integracao-kpi", integracao.id, data],
     queryFn: async ({ queryKey }) => {
       const [, id] = queryKey as [string, number, string | undefined]
@@ -82,7 +88,26 @@ export function BiIntegracaoKpiCard({
   })
 
   const [infoAberta, setInfoAberta] = useState(false)
-  const body: Record<string, unknown> | null = resultado?.responseBody
+  // O proxy /executar devolve HTTP 200 mesmo quando a API falha (success:false e
+  // responseBody string). Nunca tratar string como objeto de KPI (ficava em branco).
+  const respostaTexto = typeof resultado?.responseBody === "string" ? resultado.responseBody : null
+  const falhaIntegracao =
+    resultado != null &&
+    (resultado.success === false ||
+      respostaTexto !== null ||
+      (resultado.responseBody == null && Boolean(resultado.error)))
+  const detalheFalha = respostaTexto
+    ? `${resultado?.status ? `HTTP ${resultado.status}: ` : ""}${respostaTexto.slice(0, 200)}`
+    : resultado?.error
+      ? String(resultado.error)
+      : null
+  const body: Record<string, unknown> | null =
+    !falhaIntegracao &&
+    resultado?.responseBody !== null &&
+    typeof resultado?.responseBody === "object" &&
+    !Array.isArray(resultado?.responseBody)
+      ? (resultado.responseBody as Record<string, unknown>)
+      : null
   const meta = BI_KPI_METADADOS[integracao.nome]
   const titulo = meta?.titulo ?? integracao.nome
   const estilo = corPorTitulo(titulo)
@@ -214,7 +239,17 @@ export function BiIntegracaoKpiCard({
             <p className="text-xs text-red-600 dark:text-red-400">{(error as Error).message}</p>
           )}
 
-          {body == null && !isError && (
+          {!isError && falhaIntegracao && (
+            <div
+              role="alert"
+              className="rounded-lg border border-red-200 bg-red-50 p-2 text-xs text-red-700 dark:border-red-900 dark:bg-red-950/40 dark:text-red-300"
+            >
+              <p className="font-semibold">Erro ao consultar integração</p>
+              {detalheFalha && <p className="mt-0.5 break-words opacity-90">{detalheFalha}</p>}
+            </div>
+          )}
+
+          {body == null && !isError && !falhaIntegracao && (
             <p className="text-xs text-slate-400">
               {isFetching ? "Consultando..." : "Sem resposta"}
             </p>

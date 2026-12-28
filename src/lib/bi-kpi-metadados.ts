@@ -518,7 +518,7 @@ export const BI_KPI_METADADOS: Record<string, IntegracaoKpiMeta> = {
   "Pedidos Separados Aguardando Faturamento": {
     titulo: "Pedidos Separados Aguardando Faturamento",
     descricao:
-      "Pedidos do ERP que ja possuem romaneio (foram separados/expedidos) mas ainda nao foram faturados, ou seja, ainda nao tem nota fiscal de saida vinculada. Ajuda a identificar o que esta parado aguardando faturamento e quanto representa disso sobre o faturamento do mes.",
+      "Pedidos de venda cujos romaneios ja estao com status Separado (Car_Romaneio.Status = 'S') mas ainda nao tem nota fiscal emitida. Ajuda a identificar o que ja foi separado na expedicao e esta parado aguardando faturamento, e quanto isso representa do faturamento do mes.",
     resumo: [
       {
         rotulo: "Valor total dos pedidos",
@@ -532,45 +532,66 @@ export const BI_KPI_METADADOS: Record<string, IntegracaoKpiMeta> = {
       { rotulo: "% do faturamento atual", caminho: ["resumo", "percentual_faturamento_atual"], formato: "pct" },
     ],
     campos: {
-      valor_total_pedidos: {
-        rotulo: "Valor total dos pedidos",
-        descricao: "Soma do valor (Vr_Nota) dos pedidos com romaneio e sem nota fiscal de saida.",
-        formato: "brl",
+      resumo: {
+        rotulo: "Resumo consolidado",
+        descricao: "Totais calculados sobre as pecas romaneadas ainda nao faturadas.",
+        formato: "texto",
       },
-      metragem_total: {
-        rotulo: "Metragem total",
-        descricao: "Soma dos metros (Metros) dos itens desses pedidos.",
-        formato: "qtde",
-      },
-      qtde_pedidos: {
-        rotulo: "Quantidade de pedidos",
-        descricao: "Quantidade de pedidos distintos com romaneio e sem faturamento.",
-        formato: "qtde",
-      },
-      qtde_rolos_romaneados: {
-        rotulo: "Rolos romaneados",
-        descricao: "Quantidade total de itens/rolos nos romaneios desses pedidos.",
-        formato: "qtde",
-      },
-      percentual_faturamento_atual: {
-        rotulo: "% do faturamento atual",
-        descricao:
-          "Valor total dos pedidos separados aguardando faturamento dividido pelo faturamento do mes de referencia (data selecionada no seletor).",
-        formato: "pct",
+    },
+    subcampos: {
+      resumo: {
+        valor_total_pedidos: {
+          rotulo: "Valor total dos pedidos",
+          descricao: "Soma do valor total das pecas (Car_Itens_Romaneio.Vr_Total) romaneadas sem NF.",
+          formato: "brl",
+        },
+        metragem_total: {
+          rotulo: "Metragem total",
+          descricao: "Soma dos metros (Car_Itens_Romaneio.Qtde) das pecas romaneadas sem NF.",
+          formato: "qtde",
+        },
+        qtde_pedidos: {
+          rotulo: "Quantidade de pedidos",
+          descricao: "Quantidade de pedidos distintos (empresa + pedido) separados e sem faturamento.",
+          formato: "qtde",
+        },
+        qtde_rolos_romaneados: {
+          rotulo: "Rolos romaneados",
+          descricao: "Quantidade total de pecas/rolos (linhas de Car_Itens_Romaneio) nesses romaneios.",
+          formato: "qtde",
+        },
+        percentual_faturamento_atual: {
+          rotulo: "% do faturamento atual",
+          descricao:
+            "Valor total separado sem NF dividido pelo faturamento de saida do mes de referencia.",
+          formato: "pct",
+        },
+        faturamento_mes_referencia: {
+          rotulo: "Faturamento do mes",
+          descricao: "Soma das notas de saida emitidas (Nr_Nota preenchido, Flag_Emitido='1', Ent_Sai='S') no mes de referencia.",
+          formato: "brl",
+        },
+        mes_referencia: {
+          rotulo: "Mes de referencia",
+          descricao: "Primeiro dia do mes usado para o faturamento de referencia.",
+          formato: "texto",
+        },
       },
     },
     regras: [
-      "Pedidos elegíveis: Fat_Pedido.Romaneio preenchido E Fat_Pedido.Nr_Nota vazio (não faturado).",
-      "Metragem e rolos somam os itens de Fat_Itens_Pedido vinculados aos pedidos elegíveis.",
-      "O faturamento de referência considera notas emitidas (Nr_Nota preenchido, Flag_Emitido='1') no mês da data selecionada no seletor do BI.",
-      "Se não houver faturamento no mês de referência, o percentual é 0%.",
-      "Fonte: ERP (SQL Server DBMicrodata_DGB), somente leitura via api-microdata.",
+      "Fonte: tabelas Car_Romaneio e Car_Itens_Romaneio do ERP (somente leitura via api-microdata), sem depender da view VW_CarPedidosRomaneioNF.",
+      "Romaneio separado: Car_Romaneio.Status = 'S' (romaneio preenchido) e itens com Car_Itens_Romaneio.Tipo in ('V', 'F').",
+      "Pedido obrigatorio: Car_Itens_Romaneio.Pedido preenchido — romaneios de transferencia interna (sem pedido de cliente) ficam de fora.",
+      "Sem nota fiscal: a NF e localizada em Fat_Pedido pelo par (Empresa_NF, Pedido_NF) do Car_Romaneio; o pedido entra quando Nr_Nota esta vazio ou nulo.",
+      "Agrupamento por (empresa do pedido, pedido, romaneio). 'Quantidade de pedidos' conta pares (empresa, pedido) distintos, mesmo que um pedido ocupe mais de um romaneio.",
+      "Valor, metros e rolos somam as pecas romaneadas (Vr_Total, Qtde e contagem de Car_Itens_Romaneio), nao Fat_Itens_Pedido.",
+      "O faturamento de referencia soma apenas notas de saida (Nr_Nota preenchido, Flag_Emitido = '1', Ent_Sai = 'S') com Data_Emissao no mes da data selecionada. Se for zero, o percentual e 0%.",
     ],
     exemplos: [
       {
         titulo: "Como ler o card",
         descricao:
-          "R$ 120.000,00 de valor total, 5.000 m de metragem, 45 pedidos, 320 rolos e 8% do faturamento atual significa que R$ 120 mil em pedidos já foram separados mas ainda não foram faturados, representando 8% do que foi faturado no mês selecionado.",
+          "R$ 60.292,36 de valor total, 9.696,3 m de metragem, 6 pedidos, 149 rolos e 2,97% do faturamento atual significam que ha 6 pedidos ja separados (149 rolos, 9.696,3 m) somando R$ 60.292,36 ainda sem nota fiscal — equivalente a 2,97% do que ja foi faturado (saida) no mes.",
       },
     ],
   },

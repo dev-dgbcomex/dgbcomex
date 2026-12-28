@@ -201,6 +201,45 @@ describe("getInfoContent", () => {
     }
   })
 
+  it("o detalhe de pedidos separados aguardando faturamento explica fonte, filtros e modal de peças", () => {
+    const conteudo = getInfoContent("/bi/integracoes/pedidos-romaneio-sem-faturamento")
+    expect(conteudo).not.toBeNull()
+
+    expect(conteudo?.title).toMatch(/Pedidos Separados Aguardando Faturamento/)
+    const texto = [
+      conteudo?.description ?? "",
+      ...(conteudo?.rules ?? []),
+      ...(conteudo?.columns ?? []).map((c) => `${c.name}: ${c.desc}`),
+      ...(conteudo?.fields ?? []).map((f) => `${f.name}: ${f.desc}`),
+      ...(conteudo?.examples ?? []).map((e) => `${e.title}: ${e.desc}`),
+    ].join("\n")
+
+    expect(texto).toMatch(/Car_Romaneio/)
+    expect(texto).toMatch(/Car_Itens_Romaneio/)
+    expect(texto).toMatch(/Status = 'S'/)
+    expect(texto).toMatch(/Tipo in \('V', 'F'\)/)
+    expect(texto).toMatch(/Nr_Nota/)
+    expect(texto).toMatch(/Empresa_NF/)
+    expect(texto).toMatch(/Pedido_NF/)
+    expect(texto).toMatch(/sem depender da view VW_CarPedidosRomaneioNF/)
+    expect(texto).toMatch(/transferências internas/i)
+    expect(texto).toMatch(/50 em 50/)
+    expect(texto).toMatch(/Total de peças/)
+    expect(texto).toMatch(/Peças na página/)
+    expect(texto).toMatch(/razão social/i)
+    expect(texto).toMatch(/dd\/mm\/aaaa/)
+    expect(texto).toMatch(/Tentar novamente/)
+    expect(conteudo?.columns?.map((c) => c.name)).toEqual([
+      "Pedido",
+      "Data",
+      "Cliente",
+      "Romaneio",
+      "Valor",
+      "Metros",
+      "Peças",
+    ])
+  })
+
   it("a tela de custos administrativos abre no último dia do mês anterior", () => {
     const conteudo = getInfoContent("/bi/integracoes/custos-administrativos")
     expect(conteudo).not.toBeNull()
